@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>PS5Hub</RootNamespace>
+    <AssemblyName>PS5Hub</AssemblyName>
+    <ApplicationIcon>..\ps5hub.ico</ApplicationIcon>
+    <Version>1.0.21</Version>
+    <FileVersion>1.0.21.0</FileVersion>
+    <AssemblyVersion>1.0.21.0</AssemblyVersion>
+    <InformationalVersion>1.0.21</InformationalVersion>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+
+    <!-- 精简发布：依赖系统 .NET 8 Desktop Runtime + WebView2 Runtime（缺失时启动弹窗提示并给官方下载页），
+         不再把整个 .NET 运行时打进产物，体积从几十 MB 降到几百 KB。 -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+
+  <!-- WebView2 的 targets 会同时引用 Wpf.dll；本程序只用 WinForms 宿主，
+       去掉它避免把 WPF 版 WebView2 程序集打进产物（WindowsDesktop 共享框架本身仍含 WPF 运行时）。 -->
+  <Target Name="DropWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!-- 界面唯一真源仍是 web/index.html：编进 exe 作兜底；绿色版目录里放一份同名文件时优先读外置的 -->
+    <EmbeddedResource Include="..\..\web\index.html" LogicalName="PS5Hub.web.index.html" />
+    <EmbeddedResource Include="..\ps5hub.ico" LogicalName="PS5Hub.ps5hub.ico" />
+  </ItemGroup>
+
+</Project>

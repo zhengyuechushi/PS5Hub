@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PS 蓝。和 index.html 里 accent 的浅色值同一个色号，改一边记得改另一边 -->
+    <color name="ic_launcher_background">#0070D1</color>
+</resources>

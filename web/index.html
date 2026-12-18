@@ -1,0 +1,2133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>PS5 插件面板</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%20108%22%20width%3D%22108%22%20height%3D%22108%22%3E%3Crect%20width%3D%22108%22%20height%3D%22108%22%20rx%3D%2222%22%20fill%3D%22%230070D1%22%2F%3E%3Cg%20transform%3D%22translate%2823.98%2023.83%29%20scale%282.5145%29%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M8.984%202.596v17.547l3.915%201.261V6.688c0-.69.304-1.151.794-.991.636.18.76.814.76%201.505v5.875c2.441%201.193%204.362-.002%204.362-3.152%200-3.237-1.126-4.675-4.438-5.827-1.307-.448-3.728-1.186-5.39-1.502zm4.656%2016.241l6.296-2.275c.715-.258.826-.625.246-.818-.586-.192-1.637-.139-2.357.123l-4.205%201.5V14.98l.24-.085s1.201-.42%202.913-.615c1.696-.18%203.785.03%205.437.661%201.848.601%202.04%201.472%201.576%202.072-.465.6-1.622%201.036-1.622%201.036l-8.544%203.107V18.86zM1.807%2018.6c-1.9-.545-2.214-1.668-1.352-2.32.801-.586%202.16-1.052%202.16-1.052l5.615-2.013v2.313L4.205%2017c-.705.271-.825.632-.239.826.586.195%201.637.15%202.343-.12L8.247%2017v2.074c-.12.03-.256.044-.39.073-1.939.331-3.996.196-6.038-.479z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<script>
+/* 在解析样式之前就把主题定下来，否则固定深色时会先闪一下白底 */
+(function () {
+  try {
+    var d = JSON.parse(localStorage.getItem('ps5hub.v1') || '{}');
+    var t = d && d.theme;
+    if (t === 'dark' || t === 'light') {
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    }
+  } catch (e) {}
+})();
+</script>
+<style>
+:root{
+  --bg:#f2f4f8; --panel:#ffffff; --panel2:#f8fafc; --text:#111820; --dim:#6a7481;
+  --line:#e3e8ef; --accent:#0070d1; --accent-soft:#e6f1fb; --on-accent:#ffffff;
+  --ok:#12915a; --bad:#d92d20; --warn:#b54708; --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.07);
+  --radius:12px;
+}
+/* 深色两处：一处跟随系统（用户没强制浅色时生效），一处是用户手动选深色。
+   CSS 没有变量复用，只能写两份；改配色时两处都要改。 */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1116; --panel:#161d25; --panel2:#1c242e; --text:#e7edf4; --dim:#8b98a6;
+    --line:#27313c; --accent:#3b9dff; --accent-soft:#12293f; --on-accent:#08121c;
+    --ok:#3ddc97; --bad:#ff6b6b; --warn:#ffb547; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1116; --panel:#161d25; --panel2:#1c242e; --text:#e7edf4; --dim:#8b98a6;
+  --line:#27313c; --accent:#3b9dff; --accent-soft:#12293f; --on-accent:#08121c;
+  --ok:#3ddc97; --bad:#ff6b6b; --warn:#ffb547; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.45 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+}
+button,input,select{font:inherit;color:inherit}
+.btn{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  padding:4px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,border-color .15s,transform .06s;
+}
+.btn:active{transform:scale(.97)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.ghost{background:transparent}
+.btn.icon{padding:4px 8px;font-size:15px;line-height:1.1}
+.btn.mini{padding:2px 7px;font-size:11.5px;border-radius:6px}
+.btn[disabled]{opacity:.5;cursor:default}
+input[type=text],input[type=tel]{
+  border:1px solid var(--line);background:var(--panel);border-radius:8px;
+  padding:4px 8px;outline:none;min-width:0;
+}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ---------- 顶部 IP 区 ---------- */
+.top{flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line);padding:3px 8px}
+.row1{display:flex;align-items:center;gap:5px}
+.logo{
+  flex:0 0 auto;width:23px;height:23px;border-radius:7px;background:var(--accent);color:var(--on-accent);
+  display:grid;place-items:center;font-weight:800;font-size:9.5px;letter-spacing:.3px;
+}
+.ipwrap{flex:0 0 auto;display:flex;gap:5px;min-width:0}
+/* 只留刚好放得下 15 位 IPv4 的宽度，不再吃掉整行 */
+.ico{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:5px;overflow:hidden;color:#fff;font-weight:700;line-height:1;
+  background:#7a8699;user-select:none;
+}
+.ico img{width:100%;height:100%;object-fit:contain;display:block}
+.ico-l{pointer-events:none}
+#addHint{line-height:1.55;word-break:break-word}
+.hint.h-ok{color:var(--ok)}
+.hint.h-warn{color:var(--warn)}
+.hint.h-bad{color:var(--bad)}
+.hint.h-busy{color:var(--accent)}
+
+#ipInput{flex:0 0 auto;width:134px;text-align:center;
+  font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.state{flex:0 1 auto;margin-left:auto;font-size:11.5px;color:var(--dim);
+  display:flex;align-items:center;gap:4px;min-width:0}
+#stateText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state.alert #stateText{color:var(--bad)}   /* 未检测到：文案也跟着变红，光一个点太小看不见 */
+.dot{width:6px;height:6px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
+.dot.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+#ipChips{display:flex;gap:5px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+#ipChips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;font-size:11px;padding:2px 7px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+#ipChips:empty{display:none}
+
+/* ---------- 标签栏 ---------- */
+.tabbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:4px;
+  padding:3px 6px;background:var(--panel2);border-bottom:1px solid var(--line);
+}
+.tabscroll{flex:1 1 auto;display:flex;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none}
+.tabscroll::-webkit-scrollbar{display:none}
+.tabops{flex:0 0 auto;display:flex;gap:2px;align-items:center;
+  border-left:1px solid var(--line);padding-left:5px}
+.tabops .btn{padding:4px 7px;font-size:13px;line-height:1;border-radius:7px}
+.tabops .btn[disabled]{opacity:.32;pointer-events:none}
+.tab{
+  /* 0 1 auto：放得下就按内容宽度，标签栏满了才等比收缩（不放大），最小宽度守住图标+端口+红点 */
+  flex:0 1 auto;display:flex;flex-direction:column;gap:1px;min-width:96px;max-width:236px;
+  padding:3px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
+  cursor:pointer;position:relative;overflow:hidden;
+}
+.tab.active{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
+.tab .t-top{display:flex;align-items:center;gap:4px;line-height:1;min-width:0}
+.tab .t-right{margin-left:auto;display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.tab .t-name{font-weight:600;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .t-port{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;letter-spacing:.2px;flex:0 0 auto}
+.tab .t-pin{color:var(--warn);font-size:10.5px;line-height:1}
+.tab .dead{width:6px;height:6px;border-radius:50%;background:var(--bad);flex:0 0 auto;box-shadow:0 0 0 1.5px var(--panel)}
+.tabbar .empty-hint{color:var(--dim);font-size:11.5px;padding:4px 2px}
+
+/* ---------- 主视图区 ---------- */
+.pane{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.framewrap{flex:1 1 auto;position:relative;min-height:0;background:var(--panel)}
+/* 每个入口一个常驻 iframe，切标签只切显隐。重建 iframe 等于重新加载页面：
+   插件那边的播放进度、表单内容、滚动位置全丢，所以这里不许再动 innerHTML。 */
+.framewrap .panes{position:absolute;inset:0}
+.framewrap .panes iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+.framewrap .panes iframe.on{display:block}
+.framewrap .pane-empty{position:absolute;inset:0;background:var(--panel);display:none}
+.framewrap .pane-empty.on{display:block}
+.empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;color:var(--dim);text-align:center;padding:16px;
+}
+.empty h3{margin:0;font-size:15px;color:var(--text);font-weight:600}
+.empty p{margin:0;font-size:13px;max-width:340px;line-height:1.7}
+.empty code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px}
+
+/* ---------- 抽屉 ---------- */
+.scrim{
+  position:fixed;inset:0;background:rgba(8,12,18,.42);opacity:0;pointer-events:none;
+  transition:opacity .2s;z-index:40;
+}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100%;z-index:50;
+  background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;
+  transform:translateX(101%);transition:transform .22s cubic-bezier(.32,.72,0,1);
+  box-shadow:var(--shadow);
+}
+.drawer.show{transform:none}
+.drawer-head{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;
+}
+.drawer-body{flex:1 1 auto;overflow-y:auto;padding:12px 14px 24px;overscroll-behavior:contain}
+.sect{margin-bottom:20px}
+.sect h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.4px}
+.addform{display:flex;flex-wrap:wrap;gap:6px}
+.addform input.nm{flex:1 1 100%}
+.addform input.pt{flex:0 1 92px;text-align:center}
+.addform .btn{flex:0 0 auto;padding-left:18px;padding-right:18px}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mrow{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel2);position:relative;
+  transition:opacity .15s,box-shadow .15s;touch-action:pan-y;
+}
+.mrow.dragging{opacity:.9;box-shadow:var(--shadow);z-index:5;border-color:var(--accent)}
+.mrow .handle{
+  flex:0 0 auto;width:22px;text-align:center;color:var(--dim);cursor:grab;font-size:13px;
+  touch-action:none;user-select:none;
+}
+.mrow .info{flex:1 1 auto;min-width:0}
+.mrow .info .n{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .info .p{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.mrow .ops{flex:0 0 auto;display:flex;gap:2px}
+.mrow .ops .btn{min-width:26px;justify-content:center}
+.mrow .pin-on{color:var(--warn)}
+.hint{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.6}
+.pathbox{
+  font:11.5px/1.6 ui-monospace,Consolas,monospace;color:var(--text);
+  background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:6px 8px;word-break:break-all;white-space:pre-line;user-select:text;
+}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:6px 11px;cursor:pointer;font-size:12.5px}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+.field input{width:100%}
+/* 设置面板最底下的版本号：滚动到底才看得见，谁也不挡 */
+.ver{
+  margin-top:4px;padding-top:12px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--dim);line-height:1.7;text-align:center;
+  font-variant-numeric:tabular-nums;user-select:text;
+}
+
+/* ---------- 弹窗 ---------- */
+.modal{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  padding:16px;background:rgba(8,12,18,.45);
+}
+.modal.show{display:flex}
+.mbox{
+  width:100%;max-width:520px;max-height:82vh;background:var(--panel);border-radius:16px;
+  border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;
+}
+.mhead{padding:14px 16px 10px;font-weight:600;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.mbody{flex:1 1 auto;overflow-y:auto;padding:12px 16px}
+.mfoot{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.host{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.host .hh{padding:8px 12px;background:var(--panel2);font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.host .hh b{font-family:ui-monospace,Consolas,monospace}
+.host .hp{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.opt{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;cursor:pointer;font-size:13px}
+.opt:hover{background:var(--panel2)}
+.opt input{margin:0}
+.opt .title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .pn{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--dim);flex:0 0 auto}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.tag.hot{color:var(--accent);border-color:var(--accent)}
+.stat{font-size:12px;color:var(--dim);padding:4px 0 10px}
+@media (max-width:560px){
+  .logo{display:none}
+  #stateText{display:none}
+  .state.alert #stateText{display:inline}   /* 只有"未检测到/检测失败"时才挤出这点位置 */
+  .top{padding:3px 6px}
+  #ipInput{width:112px}
+  #ipChips{display:none}
+  .tabbar{padding:3px 5px;gap:3px}
+  .tab{max-width:150px;min-width:92px;padding:3px 7px}
+  .tab .t-name{font-size:12px}
+  .mrow{gap:6px;padding:6px 8px}
+  .mrow .handle{width:16px}
+  .mrow .ops .btn{padding:2px 5px}
+}
+
+/* 矮屏 = 手机横屏（高度普遍 350~400px）。这时候垂直方向才是稀缺资源：
+   顶栏和标签栏每多占 10px，插件页就少一整行。所以这一档比窄屏再压一格，
+   只压垂直、不动字号可读性下限（标签名仍 ≥11.5px，按钮高度仍 ≥26px 好点）。 */
+@media (max-height:520px){
+  .logo{display:none}
+  #ipChips{display:none}
+  #stateText{display:none}
+  .state.alert #stateText{display:inline}
+  .top{padding:2px 6px}
+  .row1{gap:4px}
+  #ipInput{width:110px;padding:2px 6px}
+  .btn{padding:3px 9px}
+  .btn.primary{padding:3px 9px}
+  .btn.icon{padding:3px 7px}
+  .tabbar{padding:2px 5px;gap:3px}
+  .tab{padding:2px 7px;gap:0;min-width:92px;border-radius:8px}
+  .tab .t-top{gap:4px}
+  .tab .t-name{font-size:11.5px;line-height:1.15}
+  .tabops .btn{padding:3px 6px}
+  .empty{padding:12px;gap:6px}
+}
+
+/* ---------- 轻提示 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(10px);opacity:0;pointer-events:none;
+  background:var(--text);color:var(--bg);font-size:13px;line-height:1.4;
+  padding:8px 15px;border-radius:999px;max-width:88vw;text-align:center;
+  box-shadow:var(--shadow);transition:opacity .18s,transform .18s;z-index:70;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="row1">
+    <div class="logo">PS5</div>
+    <div class="ipwrap">
+      <input id="ipInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+             placeholder="PS5 IP（可留空）">
+      <button id="btnScan" class="btn primary">检测</button>
+    </div>
+    <div id="ipChips"></div>
+    <div class="state" id="state"><span class="dot"></span><span id="stateText">未设置</span></div>
+    <button id="btnManage" class="btn ghost icon" title="管理入口">⚙</button>
+  </div>
+</div>
+
+<div class="tabbar">
+  <div class="tabscroll" id="tabbar"></div>
+  <div class="tabops">
+    <button class="btn ghost" id="btnReload" title="刷新当前页面" disabled>↻</button>
+    <button class="btn ghost" id="btnOuter" title="在默认浏览器打开" disabled>↗</button>
+  </div>
+</div>
+
+<main class="pane">
+  <div class="framewrap" id="framewrap"></div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span>管理插件入口</span>
+    <button class="btn ghost icon" id="btnCloseDrawer">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="sect">
+      <h4>新增入口</h4>
+      <div class="addform">
+        <input class="nm" id="newName" type="text" placeholder="插件名称（留空自动识别）" maxlength="24">
+        <input class="pt" id="newPort" type="text" inputmode="numeric" placeholder="端口" maxlength="5">
+        <button class="btn primary" id="btnAdd">添加</button>
+      </div>
+      <div class="hint" id="addHint">填好端口会自动识别插件名称和图标。</div>
+    </div>
+
+    <div class="sect">
+      <h4>外观</h4>
+      <div class="seg" id="themeSeg">
+        <button data-t="auto">跟随系统</button>
+        <button data-t="light">浅色</button>
+        <button data-t="dark">深色</button>
+      </div>
+      <div class="hint">默认跟随系统。选了浅色或深色就固定住，不再随系统切换。</div>
+    </div>
+
+    <div class="sect">
+      <h4>入口列表 <span id="cntTip" style="color:var(--dim);font-weight:400"></span></h4>
+      <div class="mlist" id="mlist"></div>
+      <div class="hint">排序自动进行：已连通的入口排在前面；同一组里按累计使用次数（常用程度）排，次数相同再按最近使用时间和端口。</div>
+    </div>
+
+    <div class="sect">
+      <h4>扫描设置</h4>
+      <div class="field">
+        <label>候选端口（逗号分隔，检测时逐个试探）</label>
+        <input type="text" id="portsInput" placeholder="8084,8888,8080,7070,8081,8082,5905,8844">
+      </div>
+      <div class="hint">
+        只放「能在浏览器打开的网页端口」，FTP / BIN 加载器这类放了也打不开，只会拖慢检测。
+        默认那张表是社区里最常见的十几个插件端口，按命中概率排序，改完自动记住。
+      </div>
+      <div class="hint" id="scanStat" style="display:none"></div>
+    </div>
+
+    <div class="sect">
+      <h4>配置缓存位置</h4>
+      <div class="pathbox" id="cfgPath">读取中…</div>
+    </div>
+
+    <div class="sect">
+      <h4>配置备份</h4>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" id="btnExport">导出 JSON</button>
+        <button class="btn" id="btnImport">导入 JSON</button>
+        <button class="btn" id="btnClear">清空全部</button>
+      </div>
+      <div class="hint">导出的 JSON 可在另一台设备（比如手机）导入，省得重配一遍。</div>
+    </div>
+
+    <div class="ver" id="verLine">PS5Hub</div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="editModal">
+  <div class="mbox" style="max-width:340px">
+    <div class="mhead"><span>修改入口</span>
+      <button class="btn ghost icon" id="editX">×</button></div>
+    <div class="mbody">
+      <div class="field"><label>插件名称</label>
+        <input type="text" id="editName" maxlength="24" placeholder="如 Payload Manager"></div>
+      <div class="field"><label>端口</label>
+        <input type="text" id="editPort" inputmode="numeric" maxlength="5" placeholder="如 8084"></div>
+      <div class="field" id="followField">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text);font-weight:400;cursor:pointer">
+          <input type="checkbox" id="editFollow" style="width:auto;margin:0">
+          <span>名称跟随插件标题</span>
+        </label>
+        <div class="hint" style="margin-top:4px">勾着：插件改名后卡片自动跟着改。手动改名称会自动取消勾选。</div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" id="editCancel">取消</button>
+      <button class="btn primary" id="editOk">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div class="mhead"><span id="modalTitle">扫描结果</span>
+      <button class="btn ghost icon" id="modalX">×</button></div>
+    <div class="mbody" id="modalBody"></div>
+    <div class="mfoot">
+      <button class="btn" id="modalCancel">取消</button>
+      <button class="btn primary" id="modalOk">添加所选</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'ps5hub.v1';
+  // 候选端口：只收「能在浏览器里打开的 Web-UI」，FTP/BIN-Loader/串流这类不是网页，
+  // 扫到也只能显示「无网页应答」，纯属拖慢检测，所以一个都不放。
+  // 顺序 = 实测常见程度（越靠前越大概率命中）。来源见 README「候选端口来源」。
+  var DEFAULT_PORTS = [
+    8084,   // Payload Manager (itsPLK) —— 目前最主流的插件管理器
+    8888,   // PS5 Web File Manager / ZHTTP
+    8080,   // websrv (ps5-payload-dev)
+    7070,   // Prospero Manager
+    8081,   // App Dumper
+    8082,   // Garlic Save Manager
+    5905,   // PS5 File Explorer (BFpilot)
+    8844,   // PKG Manager
+    9999,   // CheatRunner / PBS / PS5 Library（多服务共用）
+    17382,  // PS5 Suite 仪表盘
+    2878,   // Breeze（风扇曲线）
+    9091,   // Transmission for PS5
+    7777,   // SMPlus GUI
+    12800,  // DPI v2 / singleDPI
+    13801,  // PS5 Suite（PKG 安装页）
+    8585,   // PS5 Overlay (KUS)
+    8520,   // Pan-DL
+    9000    // 兜底：老默认值里留着，成本只有一次探测
+  ];
+  // 历史默认值：旧配置里如果正好是某一版默认列表，说明用户从没改过，直接换成新的。
+  // 用户自己加过的端口一定不会与这两张表逐项相等，所以不会被误删。
+  var LEGACY_PORTS = [
+    [8080, 8081, 8082, 8090, 9000, 5000, 3232],          // v1.0.0
+    [8084, 8888, 8520, 8080, 8081, 9000]                 // v1.0.1 - 1.0.4
+  ];
+
+  // 内置端口名兜底表：只在「页面有应答但抓不到 <title>」时用，绝不覆盖真实标题。
+  // 名字取自社区端口总表（psxtools PS5 Payload & Port Guide, 2026-11），
+  // 不是各项目 README 的原文，所以只当兜底；页面自己有标题时一律以页面为准。
+  var KNOWN_PORTS = {
+    8084: 'Payload Manager',
+    8888: 'PS5 Web File Manager',
+    8080: 'Web Server (websrv)',
+    7070: 'Prospero Manager',
+    8081: 'App Dumper',
+    8082: 'Garlic Save Manager',
+    5905: 'PS5 File Explorer',
+    8844: 'PKG Manager',
+    9999: 'CheatRunner / PBS',
+    17382: 'PS5 Suite',
+    2878: 'Breeze',
+    9091: 'Transmission',
+    7777: 'SMPlus GUI',
+    12800: 'DPI v2',
+    13801: 'PS5 Suite',
+    8585: 'PS5 Overlay',
+    8520: 'Pan-DL'
+  };
+
+  // 插件页标题常常是 "Payload Manager v0.6.6 by PLK (f4f014e, built at 2026-12-05 ...)"，
+  // 直接拿来当标签太长，这里剥掉构建信息和署名，保留「主名 + 版本」。
+  function simplifyName(t) {
+    t = (t || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    t = t.replace(/\([^()]*built at[^()]*\)/gi, ' ');
+    t = t.replace(/\s+by\s+[^,|\u2013\u2014-]{1,24}\s*$/i, '');
+    // "Home | PS5 Xplorer" 这种把面包屑当前缀的，去掉没信息量的那一段
+    t = t.replace(/^(home|index|main|dashboard|untitled)\s*[|\u00b7\u2022\u2013\u2014-]+\s*/i, '');
+    t = t.replace(/\s*[|\u00b7\u2022\u2013\u2014-]+\s*(home|index|main|dashboard)$/i, '');
+    t = t.replace(/\s+/g, ' ').trim();
+    if (t.length > 26) {
+      var m = t.match(/^(.*?)\s+v?\d+(?:\.\d+)+\S*/i);
+      if (m && m[0].length <= 32) t = m[0].trim();
+    }
+    if (t.length > 26) t = t.slice(0, 26).trim();
+    return t;
+  }
+
+  // 没有图标时的降级色块：色相由「名称+端口」定，同一个插件每次颜色都一样。
+  // 不用真随机（Math.random）——那样每次刷新标签颜色乱跳，看着像 bug。
+  function iconHue(e) {
+    var src = (e.name || '?') + ':' + e.port, h = 7;
+    for (var i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) % 360;
+    return h;
+  }
+
+  function iconUrl(e) {
+    var p = e.icon || '';
+    if (!p) return '';
+    if (/^data:image\//i.test(p)) return p;          // 少数插件把图标内联成 data URI
+    if (/^https?:\/\//i.test(p)) return p;
+    var host = e.host || S.ip;                      // 入口自己的主机优先，别被后来的 IP 带跑
+    if (!host) return '';
+    p = p.replace(/^\.\//, '');                      // "./favicon.svg" -> "favicon.svg"
+    return 'http://' + host + ':' + e.port + (p.charAt(0) === '/' ? p : '/' + p);
+  }
+
+  // 浏览器打开插件页时，页面没声明图标就自动要一次 /favicon.ico —— 标签页上的图标就是
+  // 这么来的。面板里要表现得一样，否则「浏览器正常、面板首字母」永远对不上。
+  // 试过没拿到就记一笔，本次会话不再重复要（几百字节的 404 也没必要反复打）。
+  var favMiss = {};
+
+  // 图标本体缓存。路径型图标（/icon0.png）只是「去哪儿取」的说明书，
+  // PS5 一关机这张说明书就作废了。要在离线时还能显示上次的图标，必须把图本身
+  // 转成 data URI 存进配置。跨源取图要插件给 CORS 头；不给就只存路径，不报错。
+  var CACHE_MAX = 200000;          // 单张 data URI 上限，约 150KB 原图
+  var cacheOnce = {};              // e.id|url -> 本次会话已经抓过，别每渲染一次就重抓
+
+  function cacheIcon(e, u) {
+    if (typeof e.id !== 'string') return;                 // 检测弹窗里的临时对象不落盘
+    if (/^data:image\//i.test(e.icon || '')) return;       // 声明本身就是 data URI，离线可用，不必再存一份
+    if (!/^https?:\/\//i.test(u)) return;
+    // 同一个地址每次启动重抓一次：插件换了图标能被跟上，同一次会话里又不至于反复打网络
+    var k = e.id + '|' + u;
+    if (cacheOnce[k]) return;
+    cacheOnce[k] = true;
+    fetch(u, { mode: 'cors', cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.blob();
+    }).then(function (b) {
+      if (!b || b.size > CACHE_MAX * 0.75) return;         // 太大不缓存，免得把配置撑爆
+      var fr = new FileReader();
+      fr.onload = function () {
+        var d = String(fr.result || '');
+        if (!/^data:image\//i.test(d) || d.length > CACHE_MAX) return;
+        e.iconCache = d;
+        e.iconSrc = u;
+        save();
+      };
+      fr.readAsDataURL(b);
+    }).catch(function () { /* 没 CORS 就算了，退化成「只存路径」 */ });
+  }
+
+  function iconCandidates(e) {
+    var out = [], u = iconUrl(e);
+    // 已经知道这台机器不通：不用再去连（要等系统超时），直接用上次缓存的图。
+    if (probeMap[e.id] === 'bad' && e.iconCache) return [e.iconCache];
+    if (u) out.push(u);
+    var host = e.host || S.ip;
+    if (host && e.port && !/^data:/i.test(u)) {
+      var fb = 'http://' + host + ':' + e.port + '/favicon.ico';
+      if (u !== fb && !favMiss[host + ':' + e.port]) out.push(fb);
+    }
+    // 主机换过 IP（DHCP 续租、换网段）时，入口还钉在旧 IP 上，图标路径就指向一台
+    // 已经不存在的机器 —— 检测弹窗用的是刚扫到的新 IP，所以「检测里有图标、卡片没有」。
+    // 这里用面板当前 IP 再试同一条路径；真能加载出来才算数，onload 里会把 host 改过来。
+    if (S.ip && e.host && e.host !== S.ip && e.port && !/^data:/i.test(u)) {
+      var q = (e.icon || '').replace(/^\.\//, '');
+      if (q && !/^https?:\/\//i.test(q)) {
+        var u2 = 'http://' + S.ip + ':' + e.port + (q.charAt(0) === '/' ? q : '/' + q);
+        if (out.indexOf(u2) < 0) out.push(u2);
+      }
+      var fb2 = 'http://' + S.ip + ':' + e.port + '/favicon.ico';
+      if (out.indexOf(fb2) < 0 && !favMiss[S.ip + ':' + e.port]) out.push(fb2);
+    }
+    // 网络上的都拿不到时，用上次成功拉到的图兜底；连缓存都没有才轮到最后的首字母。
+    if (e.iconCache && out.indexOf(e.iconCache) < 0) out.push(e.iconCache);
+    return out;
+  }
+
+  // 统一的图标元素：优先真图标，加载失败就留着彩色首字母块
+  function makeIcon(e, size) {
+    var box = document.createElement('span');
+    box.className = 'ico';
+    box.style.width = size + 'px';
+    box.style.height = size + 'px';
+    box.style.fontSize = Math.round(size * 0.58) + 'px';
+    var bg = 'hsl(' + iconHue(e) + ',56%,46%)';
+    box.style.background = bg;
+
+    var lab = document.createElement('span');
+    lab.className = 'ico-l';
+    lab.textContent = (e.name || '?').trim().charAt(0).toUpperCase() || '?';
+    box.appendChild(lab);
+
+    var declared = iconUrl(e);
+    var srcs = iconCandidates(e), at = 0, img = null;
+    var host = e.host || S.ip;
+
+    function letter() {                       // 所有候选都失败：回到首字母块
+      if (img && img.parentNode) img.parentNode.removeChild(img);
+      box.style.background = bg;
+      lab.style.display = '';
+    }
+
+    function next() {
+      if (at >= srcs.length) { letter(); return; }
+      var u = srcs[at++];
+      if (!img) {
+        img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        box.appendChild(img);
+      }
+      var settled = false, guard = null;
+      img.onload = function () {
+        settled = true; clearTimeout(guard);
+        box.style.background = 'var(--panel2)';
+        lab.style.display = 'none';
+        // 能显示就写进配置：下次启动直接用它，也顺手把存着的坏路径换成这条能用的。
+        // 只对真入口（有 id）落盘，检测结果弹窗里那些临时对象不算。
+        if (typeof e.id === 'string') {
+          var dirty = false;
+          // 图是从「面板当前 IP」上取到的：说明这台机器换了 IP，把钉子拔了重新钉
+          if (e.host && S.ip && e.host !== S.ip && u.indexOf('http://' + S.ip + ':') === 0) {
+            e.host = S.ip; dirty = true;
+          }
+          // 只有「真从网络上取到了」才回头修正声明的路径。命中的是缓存 data URI 时
+          // 不能改 —— 那会把 /icon0.png 永久改写成 /favicon.ico，等于把好路径丢掉。
+          if (u !== declared && !/^data:/i.test(u)) { e.icon = '/favicon.ico'; dirty = true; }
+          if (!e.iconOk) { e.iconOk = true; dirty = true; }
+          // 这次通了、图也拿到了，就把图存下来（下次离线靠它）
+          cacheIcon(e, u);
+          if (dirty) save();
+        }
+      };
+      img.onerror = function () {
+        settled = true; clearTimeout(guard);
+        if (host && /\/favicon\.ico$/.test(u) && u !== declared) favMiss[host + ':' + e.port] = true;
+        next();
+      };
+      // 旧 IP 那台机器已经不在线时，TCP 要等到系统超时（十几二十秒）才报错，
+      // 期间图标位置一直空着，用户以为坏了。1.8 秒还没回应就先试下一个候选
+      // （正常情况下局域网插件页是几十毫秒，不会误伤慢启动的插件）。
+      guard = setTimeout(function () { if (!settled) next(); }, 1800);
+      img.src = u;
+    }
+    next();
+    return box;
+  }
+
+  // 老入口的图标可能是空的，也可能存了个早就 404 的路径（那时还没做图标解析，或者插件页没起来）。
+  // 每次检测成功顺手补一次，用户不用删了重加。判定条件是「图标没被确认显示过」，
+  // 而不是「icon 为空」—— 否则一个坏路径会把真图标永远挡在外面。
+  // 用户自己设过的东西（名称、置顶）一律不碰。
+  function refreshIcons(hosts) {
+    var dirty = false;
+    (hosts || []).forEach(function (h) {
+      (h.ports || []).forEach(function (p) {
+        S.entries.forEach(function (e) {
+          if (e.port !== p.port) return;
+          if (e.host && h.ip && e.host !== h.ip) return;   // 不同机器上的同名端口别互相串图标
+          // 「页面声明过的图标」永远比我们猜的 /favicon.ico 更准，所以两种情况都接受升级：
+          //   1) 当前图标是我们猜的（空，或 /favicon.ico 这个兜底）
+          //   2) 当前图标压根没显示成功过（存了个 404 的旧路径）
+          var guessed = (!e.icon || e.icon === '/favicon.ico');
+          if (p.icon && p.icon !== e.icon && (guessed || !e.iconOk)) {
+            e.icon = p.icon;
+            e.iconOk = false;
+            delete favMiss[(h.ip || '') + ':' + e.port];   // 换了新地址，favicon 回退重新试
+            dirty = true;
+          }
+          if (!e.host && h.ip) { e.host = h.ip; dirty = true; }
+          // 扫描能扫到，说明端口是通的 —— 直接记成「在线」，排序立刻把它挪到左边
+          if (e.up !== true) { e.up = true; e.upAt = Date.now(); dirty = true; }
+          // 名字还停在「端口 1234」这种占位的，顺手换成页面真正声明的标题
+          if (p.title && /^端口 \d+$/.test(e.name)) {
+            var nm = simplifyName(p.title);
+            if (nm) { e.name = nm.slice(0, 24); dirty = true; }
+          }
+        });
+      });
+    });
+    if (dirty) { save(); renderTabs(); }
+  }
+
+  function resolveName(p) {
+    var t = simplifyName(p.title);
+    if (t) return t;                        // 页面自己声明的名字，最可信
+    if (p.nohttp) return '';                // 压根没网页，别硬安名字
+    return KNOWN_PORTS[p.port] || '';       // 有网页但没标题，查内置表
+  }
+
+  var S = {
+    ip: '',
+    entries: [],
+    activeId: null,
+    mode: 'embed',
+    theme: 'auto',        // 'auto' | 'light' | 'dark'
+    ipHistory: [],
+    ports: DEFAULT_PORTS.slice(),
+    scanned: false        // 是否已经自动检测过（只在第一次打开时自动跑一次）
+  };
+
+  var HAS_SERVICE = false;   // 是否由 PS5Hub 本地服务托管（可用 /api/scan）
+  var HAS_NATIVE = false;    // 是否跑在 Android 壳里（可用 PS5Native.scan）
+  var LAN_IP = '';           // 本机局域网 IP，由本地服务 /api/ping 提供
+  var CFG_DIR = '';          // 配置缓存目录（Windows: ping 的 configDir；Android: PS5Native.configDir）
+  var CFG_FILE = '';         // 配置存储文件（localStorage 的 leveldb 目录）
+  var CFG_LOG = '';          // Windows 日志文件路径
+  var probeMap = {};         // entryId -> 'ok' | 'bad' | 'unknown'
+  var scanState = '';        // '' 从没检测过 | 'ok' 上次有结果 | 'fail' 上次没结果
+  var scanNote = '';         // 上层红点旁边显示的短文案，例如「未检测到」
+  // 「添加」那边正在单独识别某个端口。doScan 也要读它，所以必须放在 IIFE 这一层——
+  // 放进 bind() 里会变成函数局部变量，doScan 一引用就是 ReferenceError（async 里还会被静默吞掉）。
+  var adding = false;
+  var portsMigrated = false;   // 老默认端口表被换掉了，boot 时回写一次
+
+  // 版本与运行环境：三个端各有一份版本号，必须手动对齐
+  //   网页 APP_VER / android/app/build.gradle.kts versionName / windows/PS5Hub AppInfo.Version
+  var APP_VER = '1.0.21';
+  var PLAT = '浏览器直开';
+  var SVC_VER = '';          // 本地服务自报版本（/api/ping）
+  var lastScanMs = 0;        // 上次检测实际耗时，用来验证"到底快了多少"
+
+  function paintVersion() {
+    var el = $('verLine');
+    if (!el) return;
+    var v = APP_VER;
+    try {
+      if (window.PS5Native && window.PS5Native.version) v = window.PS5Native.version() || v;
+    } catch (e) { }
+    var s = 'PS5Hub ' + v + ' · ' + PLAT;
+    if (SVC_VER) s += ' · 服务端 ' + SVC_VER;
+    el.textContent = s;
+  }
+
+  function paintScanStat() {
+    var el = $('scanStat');
+    if (!el) return;
+    if (!lastScanMs) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    var dur = lastScanMs < 1000
+      ? lastScanMs + ' 毫秒'
+      : (lastScanMs / 1000).toFixed(1) + ' 秒';
+    el.textContent = '上次检测耗时 ' + dur + '，' + scanPorts().length + ' 个候选端口。';
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  /* ---------------- 持久化 ---------------- */
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d && typeof d === 'object') {
+        if (typeof d.ip === 'string') S.ip = d.ip;
+        if (Array.isArray(d.entries)) S.entries = d.entries.filter(validEntry).map(normEntry);
+        if (typeof d.activeId === 'string') S.activeId = d.activeId;
+        if (d.mode === 'embed' || d.mode === 'browser') S.mode = d.mode;
+        if (d.theme === 'light' || d.theme === 'dark' || d.theme === 'auto') S.theme = d.theme;
+        if (Array.isArray(d.ipHistory)) S.ipHistory = d.ipHistory.slice(0, 8);
+        if (d.scanned === true) S.scanned = true;
+        if (Array.isArray(d.ports) && d.ports.length) {
+          var same = false;
+          for (var li = 0; li < LEGACY_PORTS.length && !same; li++) {
+            var old = LEGACY_PORTS[li];
+            same = d.ports.length === old.length &&
+              d.ports.every(function (p, i) { return p === old[i]; });
+          }
+          S.ports = same ? DEFAULT_PORTS.slice() : d.ports.slice(0, 32);
+          if (same) portsMigrated = true;
+        }
+      }
+    } catch (e) { /* 配置损坏就当空的 */ }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); return; } catch (e) {}
+    // 配额被图标缓存吃满时先牺牲缓存，保住入口/IP 这些真配置 ——
+    // 整份写不进去会让下次打开丢掉所有入口，那才是大事。
+    var dropped = false;
+    S.entries.forEach(function (x) { if (x.iconCache) { x.iconCache = ''; x.iconSrc = ''; dropped = true; } });
+    if (dropped) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) {} }
+  }
+
+  /* ---------------- 主题 ------------------
+     auto 时不写 data-theme，交给 @media (prefers-color-scheme)；
+     light/dark 时写死属性，把系统的深色媒体查询排除掉（见 CSS 里那个 :not）。 */
+
+  var mqDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function isDarkNow() {
+    if (S.theme === 'dark') return true;
+    if (S.theme === 'light') return false;
+    return !!(mqDark && mqDark.matches);
+  }
+
+  function applyTheme() {
+    var root = document.documentElement;
+    if (S.theme === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', S.theme);
+    var dark = isDarkNow();
+    root.style.colorScheme = dark ? 'dark' : 'light';   // 滚动条和原生控件跟着变
+    // 安卓壳：状态栏、导航栏也得换色，否则深色页面顶上一条白边
+    try {
+      if (window.PS5Native && window.PS5Native.setChromeTheme) window.PS5Native.setChromeTheme(dark);
+    } catch (e) {}
+  }
+
+  function validEntry(e) {
+    return e && typeof e === 'object' && (typeof e.port === 'number' || /^\d+$/.test(e.port));
+  }
+
+  function normEntry(e) {
+    var p = parseInt(e.port, 10);
+    if (!(p > 0 && p < 65536)) p = 0;
+    return {
+      id: typeof e.id === 'string' && e.id ? e.id : uid(),
+      name: typeof e.name === 'string' && e.name.trim() ? e.name.trim().slice(0, 24) : ('端口 ' + p),
+      port: p,
+      pinned: !!e.pinned,
+      // 图标可能是一小段路径，也可能是内联的 data:image/...;base64（2878 那种，能到 3KB 以上），
+      // 所以上限给到 12000：切到 200 会把 base64 拦腰截断，图直接坏掉，还不如没图标。
+      icon: typeof e.icon === 'string' ? e.icon.slice(0, 12000) : '',
+      // 记住这个入口是从哪台机器扫出来的。多设备时图标必须按自己的主机拼，
+      // 不能拿全局 S.ip —— 否则一切换 IP，所有图标就全挂了。
+      host: typeof e.host === 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(e.host) ? e.host : '',
+      // 图标是不是「真的在界面上显示出来过」。空 icon 和「存了路径但 404」是两种状态：
+      // 后者不标记就等于永远占着位置，插件后来补上的真图标再也替换不进来。
+      iconOk: e.iconOk === true,
+      hits: typeof e.hits === 'number' && e.hits > 0 ? e.hits : 0,
+      lastAt: typeof e.lastAt === 'number' ? e.lastAt : 0,
+      // 名字是不是「跟着插件页标题走」。true = 插件改名后卡片自动跟；
+      // 用户手改过就是 false，不许再被覆盖。老数据没这个字段 → 当 true（历史名字基本都是扫描来的）。
+      nameAuto: e.nameAuto !== false,
+      // 上次探测结论：true 通 / false 不通。排序第一档靠它，所以必须落盘 ——
+      // 只在内存里存的话，每次打开面板都要等一轮探测才知道谁在线，顺序会跳。
+      up: e.up === true,
+      upAt: typeof e.upAt === 'number' ? e.upAt : 0,
+      // 图标本体缓存（data URI）。路径型图标（/icon0.png）离了那台机器就是废字符串，
+      // PS5 关机时想还显示上次的图标，只能把图本身存下来。
+      iconCache: typeof e.iconCache === 'string' && /^data:image\//i.test(e.iconCache)
+        ? e.iconCache.slice(0, 200000) : '',
+      iconSrc: typeof e.iconSrc === 'string' ? e.iconSrc.slice(0, 2000) : ''
+    };
+  }
+
+  /* ---------------- 视图状态 ---------------- */
+
+  function isIp(v) {
+    return /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(v) &&
+      v.split('.').every(function (n) { return +n >= 0 && +n <= 255; });
+  }
+
+  function baseUrl(port) { return 'http://' + S.ip + ':' + port + '/'; }
+
+  // 自动排序（唯一规则）：1. 已连通的在前；2. 同组内累计使用次数（hits，跨启动持久化）多的在前；
+  // 次数相同再按最近使用时间；★ 只在以上都相同时做次序参考，不再压过连通/常用。
+  function bySmart(a, b) {
+    var ua = a.up === true ? 0 : 1, ub = b.up === true ? 0 : 1;
+    if (ua !== ub) return ua - ub;
+    if ((b.hits || 0) !== (a.hits || 0)) return (b.hits || 0) - (a.hits || 0);
+    if ((b.lastAt || 0) !== (a.lastAt || 0)) return (b.lastAt || 0) - (a.lastAt || 0);
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return a.port - b.port;
+  }
+
+  function sortedEntries() {
+    return S.entries.slice().sort(bySmart);
+  }
+
+  function activeEntry() { return findEntry(S.activeId); }
+
+  function findEntry(id) {
+    for (var i = 0; i < S.entries.length; i++) if (S.entries[i].id === id) return S.entries[i];
+    return null;
+  }
+
+  function setTabOps(on) {
+    $('btnReload').disabled = !on;
+    $('btnOuter').disabled = !on;
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  function render() {
+    renderTop();
+    renderTabs();
+    renderPane();
+    renderManage();
+  }
+
+  // 顶栏「设置」左边那颗点 + 文案：绿＝能扫/上次扫到了，红＝上次真的没扫到，黄＝没有扫描能力。
+  // 单独抽出来是因为扫描开始/结束、渲染、检测失败三处都要刷它。
+  function paintState() {
+    var st = $('state'), txt = $('stateText');
+    if (!st || !txt) return;
+    var canScan = HAS_SERVICE || HAS_NATIVE;
+    var cls, text, tip;
+    if (scanState === 'fail') {
+      cls = 'bad';                            // 红：点了检测但一台都没找到
+      text = scanNote || '未检测到';
+      tip = (scanNote || '未检测到') + '：确认手机和 PS5 在同一个 WiFi、PS5 已开机且插件在跑；也可以先手动填 IP 再检测';
+    } else if (canScan) {
+      cls = 'ok';
+      text = LAN_IP ? '本机 ' + LAN_IP : (HAS_NATIVE ? '本机扫描就绪' : '本地服务就绪');
+      tip = '检测会扫本机所在网段的全部主机端口';
+    } else {
+      cls = 'warn';
+      text = '未连接本地服务';
+      tip = '直接打开 html 时没有扫描能力，请用 Start-Windows.cmd 启动';
+    }
+    st.firstChild.className = 'dot ' + cls;
+    st.className = 'state' + (scanState === 'fail' ? ' alert' : '');   // alert 让窄屏也把短文案露出来
+    txt.textContent = text;
+    st.title = tip;
+  }
+
+  function renderTop() {
+    var el = $('ipInput');
+    if (document.activeElement !== el) el.value = S.ip;
+    paintState();
+
+    var box = $('ipChips');
+    box.innerHTML = '';
+    S.ipHistory.forEach(function (ip) {
+      var c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = ip;
+      c.onclick = function () { setIp(ip); };
+      box.appendChild(c);
+    });
+    if (S.ipHistory.length) {
+      var clr = document.createElement('span');
+      clr.className = 'chip';
+      clr.textContent = '清除记录';
+      clr.onclick = function () { S.ipHistory = []; save(); renderTop(); };
+      box.appendChild(clr);
+    }
+  }
+
+  function renderTabs() {
+    var bar = $('tabbar');
+    bar.innerHTML = '';
+    var list = sortedEntries();
+    if (!list.length) {
+      var h = document.createElement('div');
+      h.className = 'empty-hint';
+      h.textContent = '还没有入口，点右上角 ⚙ 添加';
+      bar.appendChild(h);
+      return;
+    }
+    list.forEach(function (e) {
+      var t = document.createElement('div');
+      t.className = 'tab' + (e.id === S.activeId ? ' active' : '');
+      t.title = e.name + '  :' + e.port;   // 标签窄，截断时靠悬停看全名
+
+      // 上排：图标 + 端口（右侧 ★ 与掉线红点）
+      var top = document.createElement('div');
+      top.className = 't-top';
+      top.appendChild(makeIcon(e, 15));
+      var pr = document.createElement('span');
+      pr.className = 't-port';
+      pr.textContent = e.port;
+      top.appendChild(pr);
+
+      var rt = document.createElement('span');
+      rt.className = 't-right';
+      // 红点 = 这个插件现在点不开。本次探测说死，或上次开机记录的结论是死（还没探完）。
+      // 只靠「点了没反应」是不够的：那时候用户已经对着白屏了。
+      var st = probeMap[e.id];
+      if (st === 'bad' || (st === undefined && e.up === false)) {
+        var d = document.createElement('span');
+        d.className = 'dead';
+        d.title = e.name + ' 没响应（:' + e.port + '）—— 插件可能被关掉了，或者 PS5 换了 IP';
+        rt.appendChild(d);
+      }
+      if (e.pinned) {
+        var p = document.createElement('span');
+        p.className = 't-pin';
+        p.textContent = '★';
+        rt.appendChild(p);
+      }
+      if (rt.childNodes.length) top.appendChild(rt);
+
+      // 下排：名称
+      var nm = document.createElement('div');
+      nm.className = 't-name';
+      nm.textContent = e.name;
+
+      t.appendChild(top);
+      t.appendChild(nm);
+      t.onclick = function () { activate(e.id); };
+      t.oncontextmenu = function (ev) { ev.preventDefault(); togglePin(e.id); };
+      bar.appendChild(t);
+    });
+  }
+
+  /* ---------------- 常驻 iframe：切标签不重新加载 ---------------- */
+
+  // entry.id -> { el, url }。url 只在真的变了（换了 IP / 改了端口）时才重新赋给 iframe，
+  // 赋同一个地址浏览器也会当成导航，等于刷新 —— 这就是「切回来页面自己重载」的根因。
+  var paneCache = {};
+  var layers = null;        // { panes, empty }
+  var busyProbe = null;     // 正在探的 entry.id，防连点叠请求
+  var probeAt = {};         // entry.id -> 上次探测时间，避免每次点击都打网络
+
+  function layerBox() {
+    var wrap = $('framewrap');
+    if (!layers || layers.panes.parentNode !== wrap) {
+      var p = document.createElement('div');
+      p.className = 'panes';
+      var em = document.createElement('div');
+      em.className = 'pane-empty';
+      wrap.appendChild(p);
+      wrap.appendChild(em);
+      layers = { panes: p, empty: em };
+    }
+    return layers;
+  }
+
+  function dropFrame(id) {
+    var fr = paneCache[id];
+    if (!fr) return;
+    if (fr.el.parentNode) fr.el.parentNode.removeChild(fr.el);
+    delete paneCache[id];
+  }
+
+  // 占位层：清空重建的是「没有页面」那层，iframe 一张都不碰
+  function emptyBox() {
+    var L = layerBox();
+    L.empty.innerHTML = '';
+    L.empty.classList.add('on');
+    for (var k in paneCache) paneCache[k].el.classList.remove('on');
+    var d = document.createElement('div');
+    d.className = 'empty';
+    L.empty.appendChild(d);
+    return d;
+  }
+
+  function showFrame(e) {
+    var L = layerBox();
+    L.empty.innerHTML = '';
+    L.empty.classList.remove('on');
+    var u = baseUrl(e.port);
+    var fr = paneCache[e.id];
+    if (!fr) {
+      var f = document.createElement('iframe');
+      f.setAttribute('referrerpolicy', 'no-referrer');
+      f.setAttribute('allow', 'fullscreen; clipboard-write');
+      f.src = u;                        // 只在创建这一张时给地址
+      L.panes.appendChild(f);
+      fr = paneCache[e.id] = { el: f, url: u };
+    } else if (fr.url !== u) {
+      fr.url = u;                       // IP/端口变了才允许导航一次
+      fr.el.src = u;
+    }
+    for (var k in paneCache) paneCache[k].el.classList.toggle('on', paneCache[k] === fr);
+  }
+
+  // 点标签 / 点刷新 / 点重试都走这里：先确认端口有响应，再决定放 iframe 还是标红
+  function ensureOpen(e, force) {
+    if (!force && probeMap[e.id] === 'ok') { render(); return; }
+    if (busyProbe === e.id) return;
+    busyProbe = e.id;
+    // force = 用户明说要重来：旧页面可能是错误页或已经卡死，扔掉重建
+    if (force) dropFrame(e.id);
+    probeMap[e.id] = 'checking';
+    probeAt[e.id] = Date.now();
+    render();
+    probeOne(S.ip, e.port, 1500).then(function (ok) {
+      if (busyProbe === e.id) busyProbe = null;
+      var before = probeMap[e.id];
+      probeMap[e.id] = ok ? 'ok' : 'bad';
+      if (e.up !== ok) { e.up = ok; e.upAt = Date.now(); save(); }
+      // 之前不通的时候那张 iframe 装的是错误页，不能拿来复用
+      if (ok && before !== 'ok') dropFrame(e.id);
+      if (!ok) flash(e.name + ' 没响应 :' + e.port + '，插件可能被关掉了');
+      renderTabs();
+      renderPane();
+      if (ok) syncName(e);            // 打开成功顺手对一下名字，插件改名能跟上
+    });
+  }
+
+  // 后台补探：面板以为它还在线、其实插件刚被关掉的情况。
+  // 只标红不抢屏 —— 页面上可能还是用户正在看的内容，探不通不代表必须立刻清空它。
+  function recheck(e) {
+    if (busyProbe === e.id) return;
+    var t = probeAt[e.id] || 0;
+    if (Date.now() - t < 8000) return;        // 8 秒内刚探过就不要再打扰
+    probeAt[e.id] = Date.now();
+    probeOne(S.ip, e.port, 1500).then(function (ok) {
+      if (ok) {
+        if (probeMap[e.id] !== 'ok') { probeMap[e.id] = 'ok'; renderTabs(); }
+        return;
+      }
+      probeMap[e.id] = 'bad';
+      if (e.up !== false) { e.up = false; e.upAt = Date.now(); save(); }
+      flash(e.name + ' 没响应 :' + e.port + '，插件可能被关掉了');
+      renderTabs();
+      // 手上没有可用的那张页面时才换成提示；已经开着的就留着，靠红点提示
+      if (e.id === S.activeId && !paneCache[e.id]) renderPane();
+    });
+  }
+
+  // 名字跟着插件页标题走。插件升级/改名后，只要它被打开过一次，卡片就该换名。
+  // 只认页面自己声明的 <title>：内置端口表兜出来的名字不比用户手里的准，不拿它覆盖。
+  // 一分钟对一次，避免每次切标签都多打一次扫描。
+  var nameAt = {};           // entry.id -> 上次对名字的时间
+  function syncName(e) {
+    if (e.nameAuto === false) return;                  // 用户手定过名字，不动
+    if (!isIp(S.ip) || !(HAS_SERVICE || HAS_NATIVE)) return;
+    if (Date.now() - (nameAt[e.id] || 0) < 60000) return;
+    nameAt[e.id] = Date.now();
+    var p;
+    if (HAS_SERVICE) {
+      p = fetch('/api/scan?ip=' + encodeURIComponent(S.ip) + '&ports=' + e.port, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { return (d && d.hosts) || []; });
+    } else {
+      // 安卓壳和「检测」共用同一个回调，正在扫描/识别时别插一脚
+      if (adding || $('btnScan').disabled) return;
+      p = nativeScan(String(e.port), S.ip);
+    }
+    p.then(function (hosts) {
+      for (var i = 0; i < hosts.length; i++) {
+        var ps = hosts[i].ports || [];
+        for (var j = 0; j < ps.length; j++) {
+          if (ps[j].port !== e.port) continue;
+          if (!(ps[j].title || '').trim()) return;     // 没标题就不动，别用表里的名字顶上去
+          var nm = simplifyName(ps[j].title).slice(0, 24);
+          if (!nm || nm === e.name) return;
+          var before = e.name;
+          e.name = nm;
+          save(); renderTabs();
+          flash('「' + before + '」改名为「' + nm + '」，已跟随插件标题');
+          return;
+        }
+      }
+    }).catch(function () { /* 拿不到就算了，名字保持原样 */ });
+  }
+
+  function renderPane() {
+    var e = activeEntry();
+    setTabOps(!!e && !!S.ip);
+
+    if (!e || !isIp(S.ip)) {
+      var d0 = emptyBox();
+      if (!S.entries.length) {
+        d0.innerHTML = '<h3>先加一个插件入口</h3>' +
+          '<p>点右上角 ⚙ 添加，填插件名称和端口。<br>' +
+          'IP 不用手填也可以：直接点「检测」，我在本机网段里把它找出来。</p>';
+      } else if (!isIp(S.ip)) {
+        d0.innerHTML = '<h3>还没告诉我在哪台 PS5</h3>' +
+          '<p>IP 框留空直接点「检测」，我会扫本机所在的那个网段；' +
+          '也可以手填，例如 <code>192.168.1.23</code>。</p>';
+      } else {
+        d0.innerHTML = '<h3>选一个标签打开</h3><p>上方标签点一下就切过去。</p>';
+      }
+      return;
+    }
+
+    if (S.mode === 'browser') {
+      var d1 = emptyBox();
+      d1.innerHTML = '<h3>' + esc(e.name) + '</h3>' +
+        '<p>当前是「交给浏览器」模式，点击下面按钮在默认浏览器里打开。</p>';
+      var btn = document.createElement('button');
+      btn.className = 'btn primary';
+      btn.textContent = '在浏览器打开';
+      btn.onclick = function () { openInBrowser(e); };
+      d1.appendChild(btn);
+      return;
+    }
+
+    var st = probeMap[e.id];
+
+    // 已知不通：不放 iframe（浏览器只会渲染一屏破图），但保留它那张旧 iframe 不销毁
+    if (st === 'bad') {
+      var d2 = emptyBox();
+      d2.innerHTML = '<h3>这个端口没响应</h3>' +
+        '<p><code>' + esc(S.ip) + ':' + e.port + '</code> 连不上。<br>' +
+        '插件多半被关掉了（或 PS5 刚换了 IP）。</p>';
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:4px';
+      var rb = document.createElement('button');
+      rb.className = 'btn primary';
+      rb.textContent = '重新检测';
+      rb.onclick = function () {
+        rb.disabled = true;
+        rb.textContent = '检测中…';
+        ensureOpen(e, true);
+      };
+      row.appendChild(rb);
+      d2.appendChild(row);
+      return;
+    }
+
+    // 还没结论：先占位，不让用户对着白屏猜
+    if (st !== 'ok') {
+      var d3 = emptyBox();
+      d3.innerHTML = '<h3>正在连接 ' + esc(e.name) + ' …</h3>' +
+        '<p>端口 <code>:' + e.port + '</code>，确认插件已经启动。</p>';
+      if (st === undefined) ensureOpen(e, false);   // 兜底：没人探过就自己补一次
+      return;
+    }
+
+    showFrame(e);
+    // 注意：跨域 iframe 无法可靠探知是否被 X-Frame-Options 拦截，
+    // 所以标签栏右侧那个 ↗ 始终可用，它才是唯一兜底路径。
+  }
+
+  function renderManage() {
+    var box = $('mlist');
+    box.innerHTML = '';
+    $('cntTip').textContent = S.entries.length ? '(' + S.entries.length + ')' : '';
+
+    if (!S.entries.length) {
+      box.innerHTML = '<div class="hint">列表是空的。</div>';
+    }
+    sortedEntries().forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'mrow';
+      row.dataset.id = e.id;
+
+      var info = document.createElement('div');
+      info.className = 'info';
+      var n = document.createElement('div');
+      n.className = 'n';
+      n.textContent = e.name;
+      var p = document.createElement('div');
+      p.className = 'p';
+      p.textContent = ':' + e.port + (e.hits ? ' · 用过 ' + e.hits + ' 次' : '');
+      info.appendChild(n); info.appendChild(p);
+
+      var ops = document.createElement('div');
+      ops.className = 'ops';
+      ops.appendChild(mkOp(e.pinned ? '★' : '☆', e.pinned ? 'pin-on' : '', '星标 / 取消星标', function () { togglePin(e.id); }));
+      ops.appendChild(mkOp('改', '', '修改名称和端口', function () { openEdit(e.id); }));
+      ops.appendChild(mkOp('删', '', '删除', function () { delEntry(e.id); }));
+
+      row.appendChild(makeIcon(e, 20)); row.appendChild(info); row.appendChild(ops);
+      box.appendChild(row);
+    });
+
+    var tseg = $('themeSeg');
+    Array.prototype.forEach.call(tseg.children, function (b) {
+      b.className = b.dataset.t === S.theme ? 'on' : '';
+    });
+    var pi = $('portsInput');
+    if (document.activeElement !== pi) pi.value = S.ports.join(',');
+    paintVersion();
+    paintScanStat();
+    paintConfigPath();
+  }
+
+  function paintConfigPath() {
+    var el = $('cfgPath');
+    if (!el) return;
+    var lines = [];
+    if (HAS_SERVICE) {
+      if (CFG_DIR) lines.push('配置目录：' + CFG_DIR);
+      if (CFG_FILE) lines.push('存储文件：' + CFG_FILE);
+      if (CFG_LOG) lines.push('日志文件：' + CFG_LOG);
+    } else if (HAS_NATIVE) {
+      if (CFG_DIR) lines.push('应用数据目录：' + CFG_DIR);
+      else lines.push('应用私有数据目录（Android）');
+      if (CFG_FILE) lines.push('存储文件：' + CFG_FILE);
+    } else {
+      lines.push('浏览器本地存储 localStorage（键：ps5hub.v1）');
+    }
+    el.textContent = lines.length ? lines.join('\n') : '当前平台没有可显示的配置路径';
+  }
+
+  function mkOp(text, cls, title, fn) {
+    var b = document.createElement('button');
+    b.className = 'btn mini ghost ' + cls;
+    b.textContent = text;
+    b.title = title;
+    b.onclick = function (ev) { ev.stopPropagation(); fn(); };
+    return b;
+  }
+
+  /* ---------------- 动作 ---------------- */
+
+  function setIp(ip) {
+    S.ip = ip;
+    if (ip && isIp(ip)) {
+      S.ipHistory = [ip].concat(S.ipHistory.filter(function (x) { return x !== ip; })).slice(0, 8);
+    }
+    probeMap = {};
+    probeAt = {};                  // 换了 IP，旧的探测时间戳不再代表这台机器
+    nameAt = {};                   // 名字同理，得按新机器重新对一次
+    save();
+    render();
+    if (S.ip && S.entries.length) probeAll();
+  }
+
+  function activate(id) {
+    var e = null;
+    for (var i = 0; i < S.entries.length; i++) if (S.entries[i].id === id) e = S.entries[i];
+    if (!e) return;
+    if (!isIp(S.ip)) { flash('先在顶部填 PS5 的 IP'); $('ipInput').focus(); return; }
+    S.activeId = id;
+    e.hits = (e.hits || 0) + 1;
+    e.lastAt = Date.now();           // 智能排序里「常用」的第二档依据
+    save();
+    if (S.mode === 'browser') { render(); openInBrowser(e); return; }
+    if (probeMap[e.id] === 'ok') {
+      // 已经开着的那张页面直接亮出来（不重建、不重新加载），再后台补探一次
+      render();
+      recheck(e);
+      syncName(e);
+      return;
+    }
+    // 没探过 / 上次不通：先探一次再决定放 iframe —— 插件被关了就直接标红，
+    // 不要让用户对着 iframe 的白屏或浏览器的错误页去猜「是不是点坏了」。
+    ensureOpen(e, false);
+  }
+
+  function openInBrowser(e) {
+    if (!isIp(S.ip)) { flash('IP 还没填对'); return; }
+    // 从用户点击里发起，才会被判为「用户手势」，不会被弹窗拦截
+    window.open(baseUrl(e.port), '_blank', 'noopener');
+  }
+
+  function togglePin(id) {
+    S.entries.forEach(function (e) { if (e.id === id) e.pinned = !e.pinned; });
+    save(); render();
+  }
+
+  var editId = null;
+
+  function openEdit(id) {
+    var e = findEntry(id);
+    if (!e) return;
+    editId = id;
+    $('editName').value = e.name;
+    $('editPort').value = e.port;
+    $('editFollow').checked = e.nameAuto !== false;
+    $('editModal').classList.add('show');
+    setTimeout(function () { $('editName').focus(); $('editName').select(); }, 30);
+  }
+
+  function closeEdit() {
+    $('editModal').classList.remove('show');
+    editId = null;
+  }
+
+  function saveEdit() {
+    var e = findEntry(editId);
+    if (!e) { closeEdit(); return; }
+    var pt = parseInt($('editPort').value, 10);
+    if (!(pt > 0 && pt < 65536)) { flash('端口要 1-65535 之间'); return; }
+    for (var i = 0; i < S.entries.length; i++) {
+      if (S.entries[i].id !== editId && S.entries[i].port === pt) {
+        flash('端口 ' + pt + ' 已经被「' + S.entries[i].name + '」占用');
+        return;
+      }
+    }
+    var nm = $('editName').value.trim().slice(0, 24);
+    var changed = !!nm && nm !== e.name;
+    e.port = pt;
+    e.name = nm || ('端口 ' + pt);
+    // 手改过名字 = 这是你要的名字，不再让插件标题覆盖；没改就按勾选决定跟不跟。
+    e.nameAuto = $('editFollow').checked && !changed;
+    save();
+    render();
+    closeEdit();
+  }
+
+  function delEntry(id) {
+    var e = null;
+    for (var i = 0; i < S.entries.length; i++) if (S.entries[i].id === id) e = S.entries[i];
+    if (!e) return;
+    if (!window.confirm('删除「' + e.name + '」(:' + e.port + ') ？')) return;
+    S.entries = S.entries.filter(function (x) { return x.id !== id; });
+    if (S.activeId === id) S.activeId = null;
+    dropFrame(id);                     // 入口没了，它那张 iframe 也一起收掉，别留着占内存
+    save(); render();
+  }
+
+  // auto=true：名字来自插件页标题，允许以后跟着插件改（扫描/检测走这条）。
+  // 不传就是用户自己起的名字，nameAuto=false，插件改名也不许覆盖。
+  function addEntry(name, port, silent, auto) {
+    port = parseInt(port, 10);
+    if (!(port > 0 && port < 65536)) { flash('端口要 1-65535 之间'); return null; }
+    for (var i = 0; i < S.entries.length; i++) {
+      if (S.entries[i].port === port) {
+        flash('端口 ' + port + ' 已经在列表里了');
+        return null;
+      }
+    }
+    var e = normEntry({ name: name, port: port });
+    e.nameAuto = auto === true;
+    S.entries.push(e);
+    if (!silent) S.activeId = e.id;
+    save();
+    if (!silent) render();
+    return e;
+  }
+
+  /* ---------------- 探测（纯浏览器能力） ---------------- */
+
+  function probeOne(ip, port, ms) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var t = setTimeout(function () {
+        done = true;
+        if (ctl) ctl.abort();
+        resolve(false);
+      }, ms);
+      var opt = { mode: 'no-cors', cache: 'no-store' };
+      if (ctl) opt.signal = ctl.signal;
+      fetch('http://' + ip + ':' + port + '/', opt).then(function () {
+        if (done) return;
+        clearTimeout(t); done = true; resolve(true);
+      }).catch(function () {
+        if (done) return;
+        clearTimeout(t); done = true; resolve(false);
+      });
+    });
+  }
+
+  function probeAll() {
+    if (!isIp(S.ip)) return;
+    var list = S.entries.slice();
+    var idx = 0;
+    var CONC = 6;
+    function next() {
+      if (idx >= list.length) { renderTabs(); return; }
+      var e = list[idx++];
+      probeOne(S.ip, e.port, 1500).then(function (ok) {
+        var before = probeMap[e.id];
+        probeMap[e.id] = ok ? 'ok' : 'bad';
+        probeAt[e.id] = Date.now();
+        // 落盘一份结论：下次开机不用等探测就能按「谁在线」排好，顺序不来回跳
+        if (e.up !== ok) { e.up = ok; e.upAt = Date.now(); save(); }
+        if (ok && before === 'bad') dropFrame(e.id);   // 那张装的是错误页，扔掉重建
+        renderTabs();
+        if (e.id === S.activeId && before !== probeMap[e.id]) renderPane();
+        next();
+      });
+    }
+    for (var i = 0; i < CONC; i++) next();
+  }
+
+  /* ---------------- 检测 ---------------- */
+
+  var toastTimer = null;
+
+  // 要探的端口 = 「扫描设置」里的候选 + 所有已有入口自己的端口。
+  // 后半段是关键：用户手加的端口（比如 8998）不在默认候选表里，只扫候选表的话，
+  // 这个入口永远拿不到页面标题和图标，只能一直显示首字母。
+  function scanPorts() {
+    var out = [], seen = {};
+    function add(p) {
+      p = parseInt(p, 10);
+      if (!(p > 0 && p < 65536) || seen[p]) return;
+      seen[p] = 1; out.push(p);
+    }
+    S.ports.forEach(add);
+    S.entries.forEach(function (e) { add(e.port); });
+    return out.slice(0, 40);
+  }
+
+  function flash(msg) {
+    var t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  async function doScan() {
+    var typed = $('ipInput').value.trim();
+    if (typed && !isIp(typed)) { flash('IP 格式不对'); return; }
+    if (typed) setIp(typed);
+    // 添加入口那边正在单独识别某个端口（安卓壳共用一个扫描回调），别在这时候插一脚
+    if (adding) { flash('正在识别端口，等一秒再检测'); return; }
+
+    setScanning(true);
+    var t0 = Date.now();
+    var typedIp = isIp(S.ip) ? S.ip : '';
+    var widened = false;        // 是否因为「填的 IP 扫不到」而退回整段扫
+    try {
+      var hosts = null;
+      if (HAS_SERVICE) {
+        hosts = await fetchServiceScan();
+        if (!hosts.length && typedIp) { widened = true; hosts = await fetchServiceScan(true); }
+      } else if (HAS_NATIVE) {
+        hosts = await nativeScan();
+        if (!hosts.length && typedIp) { widened = true; hosts = await nativeScan(undefined, ''); }
+      } else {
+        // 纯浏览器（例如直接双击打开 html）：只探当前 IP 上的候选端口
+        if (!isIp(S.ip)) {
+          flash('本机没启服务，请手动填 IP');
+          $('ipInput').focus();
+          return;
+        }
+        var hits = await probeCandidatePorts(S.ip);
+        hosts = hits.length ? [{ ip: S.ip, mac: '', ports: hits }] : [];
+      }
+      // 计时器只有毫秒精度，"扫得极快"和"从没扫过"都会是 0，所以下限压到 1
+      lastScanMs = Math.max(1, Date.now() - t0);
+      paintScanStat();
+      if (hosts && hosts.length) {
+        scanState = 'ok'; scanNote = '';
+        // 扫到的机器不是手填的那台：直接切过去，并且把话说清楚。
+        // 不然界面上写着「检测成功」，用户却不知道现在打的是哪个 IP。
+        if (widened && hosts[0].ip && hosts[0].ip !== typedIp) {
+          setIp(hosts[0].ip);
+          flash('你填的 ' + typedIp + ' 上没有服务，网段里找到 ' + hosts[0].ip);
+        }
+        refreshIcons(hosts);
+        // 上一次的「未检测到」别残留在这次成功的画面上
+        var t = $('toast');
+        if (t) t.classList.remove('show');
+        showScanResult(hosts);
+      } else {
+        // 点得动、跑完了、但一台都没有 —— 这才是"未检测到"，红点留在这儿直到下次检测成功
+        scanState = 'fail'; scanNote = '未检测到';
+        paintState();
+        flash('未检测到设备：确认手机和 PS5 同一个 WiFi、PS5 已开机、端口在「扫描设置」里');
+      }
+    } catch (err) {
+      scanState = 'fail'; scanNote = '检测失败';
+      paintState();
+      flash('检测失败：' + (err && err.message ? err.message : '未知错误'));
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  function nativeScan(portsCsv, ipOverride) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error('扫描超时')); }, 90000);
+      window.__ps5hubScan = function (json) {
+        clearTimeout(timer);
+        try {
+          var d = JSON.parse(json);
+          if (!d || !d.ok) throw new Error((d && d.error) || '扫描失败');
+          resolve((d.hosts || []).filter(function (h) { return h.ports && h.ports.length; }));
+        } catch (e) { reject(e); }
+      };
+      var ip = (typeof ipOverride === 'string') ? ipOverride : (S.ip || '');
+      try {
+        window.PS5Native.scan(portsCsv || scanPorts().join(','), ip);
+      } catch (e) {
+        clearTimeout(timer);
+        reject(e);
+      }
+    });
+  }
+
+  function setScanning(on) {
+    var b = $('btnScan');
+    b.disabled = on;
+    b.textContent = on ? '检测中…' : '检测';
+    if (on) $('state').firstChild.className = 'dot warn pulse';
+    else paintState();          // 结束时交回 paintState：红/绿由 scanState 决定，不能一律刷绿
+  }
+
+  // ignoreIp=true：强制扫整个网段。给「填了 IP 却扫不到」当兜底用 ——
+  // PS5 换过 IP、或者用户手填的是路由器/别的设备时，只打那一台永远没有结果。
+  async function fetchServiceScan(ignoreIp) {
+    // 已经填了 IP 就只打这一台（快），没填才扫整个网段
+    var q = '?ports=' + encodeURIComponent(scanPorts().join(','));
+    if (!ignoreIp && isIp(S.ip)) q += '&ip=' + encodeURIComponent(S.ip);
+    var resp = await fetch('/api/scan' + q, { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var data = await resp.json();
+    if (!data || !data.ok) throw new Error((data && data.error) || '扫描失败');
+    return (data.hosts || []).filter(function (h) { return h.ports && h.ports.length; });
+  }
+
+  async function probeCandidatePorts(ip) {
+    var ports = scanPorts();
+    var found = [];
+    var idx = 0;
+    async function worker() {
+      while (idx < ports.length) {
+        var p = ports[idx++];
+        var ok = await probeOne(ip, p, 1200);
+        if (ok) found.push({ port: p, title: '', server: '' });
+      }
+    }
+    var ws = [];
+    // 8 路并发：18 个端口分三批跑完，比 4 路快一倍；局域网里 1.2s 够开了
+    for (var i = 0; i < 8; i++) ws.push(worker());
+    await Promise.all(ws);
+    found.sort(function (a, b) { return a.port - b.port; });
+    return found;
+  }
+
+  /* ---------------- 扫描结果弹窗 ---------------- */
+
+  function showScanResult(hosts) {
+    var body = $('modalBody');
+    body.innerHTML = '';
+    var total = 0;
+
+    // 已添加的入口如果还是系统生成的「端口 XXXX」占位名，这次检测顺手换成真名。
+    // 用户自己改过的名字一律不动 —— 手改的永远优先。
+    var upgraded = false;
+    hosts.forEach(function (h) {
+      h.ports.forEach(function (p) {
+        var nm = resolveName(p);
+        if (!nm) return;
+        for (var i = 0; i < S.entries.length; i++) {
+          var ent = S.entries[i];
+          if (ent.port === p.port && ent.name === ('端口 ' + p.port)) {
+            ent.name = nm.slice(0, 24);
+            upgraded = true;
+          }
+        }
+      });
+    });
+    if (upgraded) { save(); renderTabs(); }
+
+    hosts.forEach(function (h, hi) {
+      var box = document.createElement('div');
+      box.className = 'host';
+      var hh = document.createElement('div');
+      hh.className = 'hh';
+      hh.innerHTML = '<b>' + esc(h.ip) + '</b>' +
+        (h.mac ? '<span class="tag">' + esc(h.mac) + '</span>' : '') +
+        '<span class="tag hot">' + h.ports.length + ' 个端口</span>';
+      box.appendChild(hh);
+
+      var hp = document.createElement('div');
+      hp.className = 'hp';
+      h.ports.forEach(function (p, pi) {
+        var id = 'sv' + hi + '_' + pi;
+        var nm = resolveName(p);
+        var exists = null;
+        for (var ei = 0; ei < S.entries.length; ei++) {
+          if (S.entries[ei].port === p.port) { exists = S.entries[ei]; break; }
+        }
+        var lab = document.createElement('label');
+        lab.className = 'opt';
+        lab.innerHTML = '<input type="checkbox" id="' + id + '"' + (p.nohttp ? '' : ' checked') + '>' +
+          '<span class="pn">:' + p.port + '</span>' +
+          '<span class="title">' + esc(nm || (p.nohttp ? '无网页应答' : '（无标题）')) + '</span>' +
+          (exists ? '<span class="tag">已在列表' + (exists.name !== (nm || '') ? '·将更新' : '') + '</span>' : '') +
+          (p.server ? '<span class="tag">' + esc(String(p.server).slice(0, 18)) + '</span>' : '');
+        var cb = lab.querySelector('input');
+        cb.dataset.port = p.port;
+        cb.dataset.name = nm || '';
+        cb.dataset.icon = p.icon || '';
+        cb.dataset.ip = h.ip;
+        cb.dataset.existing = exists ? exists.id : '';
+        cb.title = exists ? ('已在列表（现在叫「' + exists.name + '」），勾着点「加入」就按这次的名字更新') : '';
+        lab.insertBefore(makeIcon({ name: nm || ('端口 ' + p.port), port: p.port, icon: p.icon, host: h.ip }, 18), cb.nextSibling);
+        hp.appendChild(lab);
+        total++;
+      });
+      box.appendChild(hp);
+      body.appendChild(box);
+    });
+
+    if (!total) {
+      body.innerHTML = '<div class="stat">网段扫过了，但没有主机在这些端口上应答。</div>';
+      body.innerHTML += '<div class="hint">按可能性排序：<br>' +
+        '1. PS5 上的插件 web 服务没启动 —— 先去 PS5 上把它跑起来；<br>' +
+        '2. 端口不在候选列表里 —— 到 ⚙ → 扫描设置补上你实际的端口；<br>' +
+        '3. PS5 和本机不在同一网段 —— 这时只能手填 IP。</div>';
+      $('modalOk').style.display = 'none';
+    } else {
+      $('modalOk').style.display = '';
+      var tip = document.createElement('div');
+      tip.className = 'stat';
+      tip.textContent = '名称优先取插件页自己的标题，抓不到时用内置端口名；加入后随时能改。' +
+        '标「无网页应答」的端口多半不是网页服务，默认不勾选。' +
+        '标「已在列表」的是老入口，勾着点「加入」就按这次的名字和图标更新。';
+      body.insertBefore(tip, body.firstChild);
+    }
+    $('modalTitle').textContent = '检测结果';
+    $('modal').classList.add('show');
+  }
+
+  function commitScan() {
+    var boxes = $('modalBody').querySelectorAll('input[type=checkbox]');
+    var ip = '';
+    var added = 0, updated = 0;
+    Array.prototype.forEach.call(boxes, function (b) {
+      if (!b.checked) return;
+      ip = b.dataset.ip;
+      var port = parseInt(b.dataset.port, 10);
+      var name = (b.dataset.name || '').trim().slice(0, 24);
+
+      // 已有这个端口：这次检测就是最新事实，按它更新，而不是"已存在就跳过"。
+      // 以前 addEntry 撞端口直接 return null，于是插件改名后无论点多少次「检测」，
+      // 卡片名字都改不动 —— 弹窗里看到新名，加入后又回到旧名。
+      var old = null;
+      for (var i = 0; i < S.entries.length; i++) {
+        if (S.entries[i].port === port) { old = S.entries[i]; break; }
+      }
+      if (old) {
+        var dirty = false;
+        if (name && old.name !== name) { old.name = name; dirty = true; }
+        // 用户是拿着检测结果点的「加入」，就是认可这个名字 → 以后继续跟着插件标题走
+        if (name) { old.nameAuto = true; dirty = true; }
+        if (b.dataset.icon && old.icon !== b.dataset.icon) { old.icon = b.dataset.icon; old.iconOk = false; dirty = true; }
+        if (b.dataset.ip && old.host !== b.dataset.ip) { old.host = b.dataset.ip; dirty = true; }
+        if (dirty) { updated++; }
+        return;
+      }
+
+      var ent = addEntry(name || ('端口 ' + port), port, true, true);
+      if (ent) {
+        ent.icon = b.dataset.icon || '';
+        ent.host = b.dataset.ip || '';
+        added++;
+      }
+    });
+    if (ip) setIp(ip);
+    if (added && S.entries.length) S.activeId = S.entries[S.entries.length - 1].id;
+    save();
+    render();
+    closeModal();
+    var msg = [];
+    if (added) msg.push('加入 ' + added + ' 个');
+    if (updated) msg.push('更新 ' + updated + ' 个');
+    flash(msg.length ? msg.join('，') : '没有变化');
+  }
+
+  function closeModal() { $('modal').classList.remove('show'); }
+
+  function closeDrawer() {
+    $('drawer').classList.remove('show');
+    $('scrim').classList.remove('show');
+  }
+
+  // 安卓壳的返回键：有浮层先关浮层回到主界面；没有浮层返回 false，让原生走 goBack / 双击退出。
+  window.__ps5hubBack = function () {
+    if ($('modal').classList.contains('show')) { closeModal(); return true; }
+    if ($('editModal').classList.contains('show')) { closeEdit(); return true; }
+    if ($('drawer').classList.contains('show')) { closeDrawer(); return true; }
+    return false;
+  };
+
+  /* ---------------- 导入导出 ---------------- */
+
+  function exportJson() {
+    var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ps5hub-config.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  function importJson() {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.json,application/json';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var d = JSON.parse(String(rd.result));
+          if (!d || !Array.isArray(d.entries)) throw new Error('格式不对');
+          var merged = 0;
+          d.entries.forEach(function (e) {
+            if (!validEntry(e)) return;
+            var p = parseInt(e.port, 10);
+            if (S.entries.some(function (x) { return x.port === p; })) return;
+            S.entries.push(normEntry(e));
+            merged++;
+          });
+          if (d.ip && isIp(d.ip) && !S.ip) S.ip = d.ip;
+          if (Array.isArray(d.ports) && d.ports.length) S.ports = d.ports.slice(0, 32);
+          save(); render();
+          flash('导入 ' + merged + ' 个入口');
+        } catch (err) {
+          flash('导入失败：文件格式不对');
+        }
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+
+  function bind() {
+    $('ipInput').addEventListener('change', function () {
+      var v = this.value.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+      if (!v) { setIp(''); return; }
+      if (!isIp(v)) { flash('IP 格式不对'); this.value = S.ip; return; }
+      setIp(v);
+    });
+    $('ipInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); doScan(); }
+    });
+
+    $('btnScan').onclick = doScan;
+
+    $('btnManage').onclick = function () { $('drawer').classList.add('show'); $('scrim').classList.add('show'); };
+    $('btnCloseDrawer').onclick = closeDrawer;
+    $('scrim').onclick = closeDrawer;
+
+    // 手动添加：端口是唯一必填项，名称和图标都要自己去问一趟服务。
+    // 识别结果按端口存（detPort），并且 autoName 记住「上一次是我们自动填进去的那串」——
+    // 用户改过之后就不再相等，据此区分"自动填的"和"人手打的"，换端口时才敢清掉旧名字。
+    var addTimer = null, addSeq = 0;
+    var detPort = 0, detName = '', detIcon = '', detHost = '', detState = 'idle';   // idle|busy|ok|fail
+    var detRun = null, detRunPort = 0, detRunSeq = 0;
+    var autoName = '';
+    // adding 在外层声明（doScan 也要用），这里不要再 var 一次，否则会遮蔽成 bind 局部变量
+
+    function setAddHint(text, cls) {
+      var el = $('addHint');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'hint' + (cls ? ' h-' + cls : '');
+    }
+
+    function resetAdd() {
+      clearTimeout(addTimer);
+      addSeq++;                                // 让为刚添加那个端口跑着的识别/定时器全部作废，别回填到空表单
+      detPort = 0; detName = ''; detIcon = ''; detHost = ''; detState = 'idle';
+      detRun = null; detRunPort = 0; detRunSeq = 0;
+      autoName = '';
+      $('newName').value = '';
+      $('newPort').value = '';
+      setAddHint('填好端口会自动识别插件名称和图标。', '');
+    }
+
+    // 把识别到的名称填进名称框：只有"空着"或"还是我们上次填的那串"才覆盖。
+    // 用户手打过的名称一律不动，这就是"手填的优先"。
+    function applyAutoName(nm) {
+      var cur = $('newName').value.trim();
+      if (!cur || cur === autoName) {
+        $('newName').value = nm;
+        autoName = nm;
+      } else {
+        autoName = '';                       // 用户自己填的，记下这个事实，以后也不再覆盖
+      }
+    }
+
+    // 问一次本机服务：拿标题、拿图标。有 IP 只打这一台（约 0.4s），没 IP 用单端口扫全段（约 1s）。
+    // 同一个端口重复调用复用进行中的请求，不会因为连点两下打两次。
+    function detectPort(port) {
+      if (detRun && detRunPort === port && detRunSeq === addSeq) return detRun;
+      detRunPort = port; detRunSeq = addSeq;
+      detPort = port; detName = ''; detIcon = ''; detHost = ''; detState = 'busy';
+      var seq = addSeq;
+      setAddHint('正在识别 :' + port + ' …', 'busy');
+      detRun = (async function () {
+        try {
+          // 三条路都能拿到 name/icon：Windows 本地服务、安卓壳的原生扫描、纯浏览器（拿不到）。
+          var hosts = null;
+          if (HAS_SERVICE) {
+            var q = '/api/scan?ports=' + port + (isIp(S.ip) ? '&ip=' + encodeURIComponent(S.ip) : '');
+            var resp = await fetch(q, { cache: 'no-store' });
+            var d = await resp.json();
+            if (seq !== addSeq) return;            // 这期间端口又改了，结果作废
+            if (!d || !d.ok) throw new Error((d && d.error) || '识别失败');
+            hosts = d.hosts || [];
+          } else if (HAS_NATIVE) {
+            // 安卓壳只有一个扫描回调槽（同一个全局函数名），整段检测还在跑的时候再发一次
+            // 会互相覆盖回调、把先发的那次挂死。所以整段检测期间不动它，让用户先手填。
+            if ($('btnScan').disabled) {
+              detState = 'fail';
+              setAddHint('正在检测整个网段，等它跑完再识别端口；也可以直接手填名称。', 'warn');
+              return;
+            }
+            hosts = await nativeScan(String(port)); // 安卓：只扫这一个端口，比整段快得多
+            if (seq !== addSeq) return;
+          } else {
+            detState = 'fail';
+            setAddHint('纯浏览器方式识别不了名称（没有本地服务也没在 App 里跑），直接手填吧。', 'warn');
+            return;
+          }
+          var hit = null, host = null;
+          (hosts || []).forEach(function (h) {
+            (h.ports || []).forEach(function (it) {
+              if (!hit && it.port === port) { hit = it; host = h; }
+            });
+          });
+          if (!hit) {
+            detState = 'fail';
+            setAddHint(':' + port + ' 没响应。确认 PS5 上插件已启动，或端口写错了。', 'bad');
+            return;
+          }
+          detIcon = hit.icon || '';
+          detHost = (host && isIp(host.ip)) ? host.ip : '';
+          if (hit.nohttp) {
+            detState = 'fail';
+            setAddHint(':' + port + ' 端口开着，但没有网页应答（可能不是 web 插件）。', 'bad');
+            return;
+          }
+          var nm = resolveName(hit);
+          detName = nm || '';
+          detState = nm ? 'ok' : 'fail';
+          var where = (!isIp(S.ip) && host) ? '（在 ' + host.ip + ' 上）' : '';
+          if (nm) {
+            applyAutoName(nm);
+            setAddHint('已识别 → ' + nm + (detIcon ? '，图标也拿到了' : '，但没图标') + where, 'ok');
+          } else {
+            setAddHint(':' + port + ' 有网页但抓不到标题' + where + '，名字请手填。', 'warn');
+          }
+          if (!isIp(S.ip) && host && isIp(host.ip)) setIp(host.ip);
+        } catch (err) {
+          if (seq !== addSeq) return;
+          detState = 'fail';
+          setAddHint('识别失败：' + (err && err.message ? err.message : '未知错误'), 'bad');
+        }
+      })();
+      return detRun;
+    }
+
+    $('newPort').addEventListener('input', function () {
+      var v = $('newPort').value.replace(/[^\d]/g, '').slice(0, 5);
+      if ($('newPort').value !== v) $('newPort').value = v;
+      clearTimeout(addTimer);
+      addSeq++;                                // 让在飞的旧请求失效
+      // 端口变了，上一个端口识别出来的名称/图标都不属于这个端口了，清掉；
+      // 但如果名称框里是人手打的，保留他的原话。
+      if ($('newName').value.trim() && $('newName').value.trim() === autoName) $('newName').value = '';
+      autoName = '';
+      detPort = 0; detName = ''; detIcon = ''; detHost = ''; detState = 'idle';
+      detRun = null; detRunPort = 0;
+      var p = parseInt(v, 10);
+      if (!(p > 0 && p < 65536)) { setAddHint('填好端口会自动识别插件名称和图标。', ''); return; }
+      var seq = addSeq;
+      addTimer = setTimeout(function () { if (seq === addSeq) detectPort(p); }, 500);
+    });
+
+    $('btnAdd').onclick = async function () {
+      if (adding) return;
+      var pv = $('newPort').value.trim();
+      var pt = parseInt(pv, 10);
+      if (!pv || !(pt > 0 && pt < 65536)) { $('newPort').focus(); return; }
+      if (S.entries.some(function (x) { return x.port === pt; })) {
+        flash('端口 ' + pt + ' 已经在列表里了');
+        return;
+      }
+      adding = true;
+      $('btnAdd').disabled = true;
+      clearTimeout(addTimer);                  // 手动点了添加，就别再让防抖那一次识别跑起来
+      try {
+        // 关键：还没为这个端口识别过（手快，防抖还没触发）就先等识别跑完再落库，
+        // 否则会存下「端口 8888」还带不上图标。上次已经失败过的不再等，直接落库。
+        if (detPort !== pt || (detState !== 'ok' && detState !== 'fail')) await detectPort(pt);
+        var typedName = $('newName').value.trim();
+        var nm = typedName || detName;
+        // 名字是识别出来的（用户没自己打）= 允许以后跟着插件标题改
+        var e = addEntry(nm, pt, false, !typedName || typedName === autoName);
+        if (e) {
+          // 图标属于哪台机器：识别时确定了就记下来，没确定就用当前 IP。
+          // 之前这里不写 host，入口只能靠全局 S.ip 拼图标地址，IP 一变图标就全丢。
+          e.host = (detPort === pt && detHost) ? detHost : (isIp(S.ip) ? S.ip : '');
+          if (detPort === pt && detIcon) { e.icon = detIcon; e.iconOk = false; }
+          save();
+          resetAdd();
+          render();
+        }
+      } finally {
+        adding = false;
+        $('btnAdd').disabled = false;
+      }
+    };
+    $('newPort').addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      clearTimeout(addTimer);
+      $('btnAdd').click();                     // 添加里会自己补齐识别，这里不再分岔
+    });
+    $('newName').addEventListener('input', function () {
+      if ($('newName').value.trim() !== autoName) autoName = '';   // 用户动了手，解除自动填充标记
+    });
+    $('newName').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); $('newPort').focus(); }
+    });
+
+    $('themeSeg').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b || !b.dataset.t) return;
+      S.theme = b.dataset.t;
+      save();
+      applyTheme();
+      renderManage();
+    });
+
+    $('portsInput').addEventListener('change', function () {
+      var list = this.value.split(/[,，\s]+/).map(function (x) { return parseInt(x, 10); })
+        .filter(function (n) { return n > 0 && n < 65536; });
+      S.ports = list.length ? list.slice(0, 32) : DEFAULT_PORTS.slice();
+      save();
+      this.value = S.ports.join(',');
+    });
+
+    $('btnReload').onclick = function () {
+      var e = activeEntry();
+      if (!e) return;
+      // 刷新 = 重新探一次再重建这张 iframe；插件刚启动时这里也能把它救回来
+      ensureOpen(e, true);
+    };
+    $('btnOuter').onclick = function () {
+      var e = activeEntry();
+      if (e) openInBrowser(e);
+    };
+
+    $('editX').onclick = closeEdit;
+    $('editCancel').onclick = closeEdit;
+    $('editOk').onclick = saveEdit;
+    $('editName').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); $('editPort').focus(); $('editPort').select(); }
+    });
+    $('editPort').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') saveEdit(); });
+    $('editModal').addEventListener('click', function (ev) { if (ev.target === this) closeEdit(); });
+
+    $('modalX').onclick = closeModal;
+    $('modalCancel').onclick = closeModal;
+    $('modalOk').onclick = commitScan;
+    $('modal').addEventListener('click', function (ev) {
+      if (ev.target === this) closeModal();
+    });
+
+    $('btnExport').onclick = exportJson;
+    $('btnImport').onclick = importJson;
+    $('btnClear').onclick = function () {
+      if (!window.confirm('清空所有入口和 IP 记录？这个不可撤销。')) return;
+      S.entries = []; S.activeId = null; S.ip = ''; S.ipHistory = []; probeMap = {}; probeAt = {};
+      for (var k in paneCache) dropFrame(k);   // 清空后别留着任何插件页占内存
+      S.scanned = false; lastScanMs = 0;     // 清空后回到"第一次打开"的状态，下次开页会重新自动检测
+      save(); render();
+    };
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { closeModal(); closeEdit(); closeDrawer(); }
+    });
+  }
+
+  /* ---------------- 心跳（让本地服务知道窗口还在） ----------------
+     Windows 端的退出靠这个：页面每 3 秒报一次到，关窗口时再用 sendBeacon 补一个 bye。
+     为什么不能靠进程判断：Edge 关掉窗口后浏览器进程经常留在后台（守着 user-data-dir、
+     启动加速），服务会一直以为"窗口还开着"，面板进程就永远不退出。 */
+
+  var beatTimer = null;
+
+  function startHeartbeat() {
+    if (beatTimer) return;
+
+    function beat() {
+      try { fetch('/api/beat', { cache: 'no-store' }).catch(function () { }); } catch (e) { }
+    }
+    function bye() {
+      try {
+        // sendBeacon：页面正在销毁时也会送达（普通 fetch 会被掐掉）
+        if (navigator.sendBeacon) navigator.sendBeacon('/api/bye');
+        else fetch('/api/bye', { method: 'POST', keepalive: true }).catch(function () { });
+      } catch (e) { }
+    }
+
+    beat();
+    beatTimer = setInterval(beat, 3000);
+    window.addEventListener('pagehide', bye);
+    window.addEventListener('beforeunload', bye);
+  }
+
+  /* ---------------- 启动 ---------------- */
+
+  async function boot() {
+    load();
+    if (portsMigrated) save();   // 端口表升级过一次就落盘，别每次开页都重算
+    applyTheme();          // 先定主题，再渲染，省得闪一下
+    if (mqDark) {
+      var onScheme = function () { if (S.theme === 'auto') applyTheme(); };
+      if (mqDark.addEventListener) mqDark.addEventListener('change', onScheme);
+      else if (mqDark.addListener) mqDark.addListener(onScheme);   // 老 WebView 只有这个
+    }
+    bind();
+    HAS_NATIVE = !!(window.PS5Native && window.PS5Native.scan);
+    if (HAS_NATIVE) {
+      PLAT = '安卓客户端';
+      try { if (window.PS5Native.configDir) CFG_DIR = window.PS5Native.configDir() || ''; } catch (e) { }
+      try { if (window.PS5Native.configFile) CFG_FILE = window.PS5Native.configFile() || ''; } catch (e) { }
+    }
+    render();
+    paintVersion();
+
+    // 探测是否由 PS5Hub 本地服务托管
+    try {
+      var r = await fetch('/api/ping', { cache: 'no-store' });
+      if (r.ok) {
+        var d = await r.json();
+        HAS_SERVICE = !!(d && d.ok);
+        if (HAS_SERVICE && d.lanIp && isIp(d.lanIp)) LAN_IP = d.lanIp;
+        if (HAS_SERVICE && d.ver) SVC_VER = String(d.ver);
+        if (HAS_SERVICE && d.configDir) CFG_DIR = String(d.configDir);
+        if (HAS_SERVICE && d.configFile) CFG_FILE = String(d.configFile);
+        if (HAS_SERVICE && d.logFile) CFG_LOG = String(d.logFile);
+        if (HAS_SERVICE) PLAT = 'Windows 本地服务';
+      }
+    } catch (e) { HAS_SERVICE = false; }
+
+    // 由本地服务托管才心跳：安卓壳里没有这些接口，发了也没用
+    if (HAS_SERVICE) startHeartbeat();
+
+    render();
+    if (S.ip && S.entries.length) probeAll();
+
+    // 第一次打开（还没自动检测过）就先替用户扫一遍，别让人一进来对着空列表发呆。
+    // 只有具备扫描能力才跑：纯浏览器直开没有扫描能力，跑了也是弹一句"请手填 IP"。
+    // scanned 落库，所以刷新、重开都不会再自动扫，直到清空配置。
+    if (!S.scanned && (HAS_SERVICE || HAS_NATIVE)) {
+      S.scanned = true;
+      save();
+      doScan();
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统是深色时，冷启动那一瞬间的窗口底色也跟着深，不然会先闪一帧白 -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0c1116</item>
+        <item name="android:statusBarColor">#0c1116</item>
+        <item name="android:navigationBarColor">#0c1116</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
