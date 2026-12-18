@@ -344,7 +344,9 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
     <div class="sect">
       <h4>入口列表 <span id="cntTip" style="color:var(--dim);font-weight:400"></span></h4>
       <div class="mlist" id="mlist"></div>
-      <div class="hint">排序自动进行：已连通的入口排在前面；同一组里按累计使用次数（常用程度）排，次数相同再按最近使用时间和端口。</div>
+      <div class="hint">排序自动进行：已连通的入口排在前面，断连的排到后面。同一组内的先后次序在每次启动时确定
+        （按累计使用次数，次数相同看最近使用时间和端口），本次运行期间点标签只记录次数，不会让标签跳位；
+        下次启动才按新的次数重排。</div>
     </div>
 
     <div class="sect">
@@ -716,7 +718,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
   // 版本与运行环境：三个端各有一份版本号，必须手动对齐
   //   网页 APP_VER / android/app/build.gradle.kts versionName / windows/PS5Hub AppInfo.Version
-  var APP_VER = '1.0.21';
+  var APP_VER = '1.0.22';
   var PLAT = '浏览器直开';
   var SVC_VER = '';          // 本地服务自报版本（/api/ping）
   var lastScanMs = 0;        // 上次检测实际耗时，用来验证"到底快了多少"
@@ -861,13 +863,38 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
   function baseUrl(port) { return 'http://' + S.ip + ':' + port + '/'; }
 
-  // 自动排序（唯一规则）：1. 已连通的在前；2. 同组内累计使用次数（hits，跨启动持久化）多的在前；
-  // 次数相同再按最近使用时间；★ 只在以上都相同时做次序参考，不再压过连通/常用。
+  // 自动排序（唯一规则）：1. 已连通的在前；2. 同组内按「本次启动时冻结的次序」。
+  // 冻结次序是在启动那一刻用上次落盘的 hits / lastAt / 端口算出来的：
+  // 点击只会累加 hits（后台记录，供下次启动排序用），本次运行期间标签位置不动，
+  // 避免点一下标签就跳到前面去。只有连通状态变化（断连 / 恢复）才会立刻改变分组。
+  var sessionRank = {};        // entry.id -> 本次启动时冻结的次序
+  var sessionRankSeq = 0;      // 新加入的入口排在本次冻结次序的末尾
+
+  function buildSessionRank() {
+    sessionRank = {};
+    var base = S.entries.slice().sort(function (a, b) {
+      if ((b.hits || 0) !== (a.hits || 0)) return (b.hits || 0) - (a.hits || 0);
+      if ((b.lastAt || 0) !== (a.lastAt || 0)) return (b.lastAt || 0) - (a.lastAt || 0);
+      return a.port - b.port;
+    });
+    sessionRankSeq = 0;
+    base.forEach(function (e) { sessionRank[e.id] = sessionRankSeq++; });
+  }
+
+  function assignSessionRank(e) {
+    if (typeof sessionRank[e.id] !== 'number') sessionRank[e.id] = sessionRankSeq++;
+  }
+
+  function rankOf(e) {
+    var r = sessionRank[e.id];
+    return typeof r === 'number' ? r : 1e9;   // 还没领到编号的（理论上不会）排最后
+  }
+
   function bySmart(a, b) {
     var ua = a.up === true ? 0 : 1, ub = b.up === true ? 0 : 1;
-    if (ua !== ub) return ua - ub;
-    if ((b.hits || 0) !== (a.hits || 0)) return (b.hits || 0) - (a.hits || 0);
-    if ((b.lastAt || 0) !== (a.lastAt || 0)) return (b.lastAt || 0) - (a.lastAt || 0);
+    if (ua !== ub) return ua - ub;            // 连通优先：断连立刻被排到后面，恢复立刻回来
+    var ra = rankOf(a), rb = rankOf(b);
+    if (ra !== rb) return ra - rb;            // 同组内按启动时冻结的次序，点击不改变它
     if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
     return a.port - b.port;
   }
@@ -1400,6 +1427,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
     var e = normEntry({ name: name, port: port });
     e.nameAuto = auto === true;
     S.entries.push(e);
+    assignSessionRank(e);          // 本次运行期间新入口固定排在末尾，不再按后续点击跳位
     if (!silent) S.activeId = e.id;
     save();
     if (!silent) render();
@@ -2076,6 +2104,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
   async function boot() {
     load();
+    buildSessionRank();    // 冻结本次启动的排序次序：之后点击只记录次数，不改变位置
     if (portsMigrated) save();   // 端口表升级过一次就落盘，别每次开页都重算
     applyTheme();          // 先定主题，再渲染，省得闪一下
     if (mqDark) {

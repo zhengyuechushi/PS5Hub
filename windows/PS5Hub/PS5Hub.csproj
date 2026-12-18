@@ -9,10 +9,10 @@
     <RootNamespace>PS5Hub</RootNamespace>
     <AssemblyName>PS5Hub</AssemblyName>
     <ApplicationIcon>..\ps5hub.ico</ApplicationIcon>
-    <Version>1.0.21</Version>
-    <FileVersion>1.0.21.0</FileVersion>
-    <AssemblyVersion>1.0.21.0</AssemblyVersion>
-    <InformationalVersion>1.0.21</InformationalVersion>
+    <Version>1.0.22</Version>
+    <FileVersion>1.0.22.0</FileVersion>
+    <AssemblyVersion>1.0.22.0</AssemblyVersion>
+    <InformationalVersion>1.0.22</InformationalVersion>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
 
     <!-- 精简发布：依赖系统 .NET 8 Desktop Runtime + WebView2 Runtime（缺失时启动弹窗提示并给官方下载页），

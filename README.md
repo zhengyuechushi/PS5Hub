@@ -7,7 +7,7 @@
 - **自动检测**：扫描本机所在网段，找出开着候选端口的设备，支持自定义候选端口、IP 历史、手动填写 IP。
 - **插件识别**：自动读取插件页面标题和图标；图标支持本地缓存，PS5 关机后仍能显示上次的图标。8520 端口内置名称对应 **Pan-DL**。
 - **标签页管理**：每个入口使用常驻页面，切换标签不会重新加载插件页面；支持刷新、在默认浏览器打开、编辑/删除、星标。
-- **自动排序**：已连通的入口排在前面；同组内按累计使用次数（常用程度）排序，次数相同按最近使用时间和端口排序。
+- **自动排序**：已连通的入口排在前面，断连的排到后面；同组内的先后次序在每次启动时确定（按累计使用次数，次数相同看最近使用时间和端口），运行期间点标签只记录次数、不会让标签跳位，下次启动才按新次数重排。
 - **标签栏自适应**：入口较多时标签自动变窄，最小宽度下仍完整显示图标、端口和红点提示。
 - **主题与配置**：支持浅色/深色/跟随系统；配置可导出/导入 JSON，方便备份或换设备迁移。
 - **配置缓存位置**：设置里直接显示当前平台实际使用的配置目录、存储文件和日志路径。
@@ -18,9 +18,9 @@
 
 | 版本 | 文件（Releases） | 说明 | 环境要求 | 配置数据位置 |
 |---|---|---|---|---|
-| Windows 单文件版 | `PS5Hub-1.0.21-win-x64-single.exe` | 一个 exe（约 1.35 MB），双击即可启动；单文件内已包含界面和程序 | .NET 8 Desktop Runtime (x64) + WebView2 Runtime | `%LOCALAPPDATA%\PS5Hub\` |
-| Windows 绿色版 | `PS5Hub-1.0.21-win-x64-green.zip` | 解压后整个文件夹可移动/备份（程序文件约 1.4 MB）；`web\index.html` 外置，改完刷新即生效 | .NET 8 Desktop Runtime (x64) + WebView2 Runtime | 解压目录下 `PS5Hub-data\` |
-| Android 版 | `PS5Hub-1.0.21.apk` | Android 8.0 及以上（minSdk 26），可直接覆盖升级 | Android 系统自带 WebView，不需要安装 .NET | 应用私有数据目录（见下） |
+| Windows 单文件版 | `PS5Hub-1.0.22-win-x64-single.exe` | 一个 exe（约 1.35 MB），双击即可启动；单文件内已包含界面和程序 | .NET 8 Desktop Runtime (x64) + WebView2 Runtime | `%LOCALAPPDATA%\PS5Hub\` |
+| Windows 绿色版 | `PS5Hub-1.0.22-win-x64-green.zip` | 解压后整个文件夹可移动/备份（程序文件约 1.4 MB）；`web\index.html` 外置，改完刷新即生效 | .NET 8 Desktop Runtime (x64) + WebView2 Runtime | 解压目录下 `PS5Hub-data\` |
+| Android 版 | `PS5Hub-1.0.22.apk` | Android 8.0 及以上（minSdk 26），可直接覆盖升级 | Android 系统自带 WebView，不需要安装 .NET | 应用私有数据目录（见下） |
 
 > Windows 单文件版和绿色版各自使用独立的配置；在两者之间切换配置请用设置里的导出/导入 JSON。
 
@@ -43,8 +43,8 @@ Windows 版是精简的框架依赖程序，需要系统已安装：
 ### Windows
 
 1. 从 [Releases](../../releases/latest) 下载对应版本：
-   - 单文件版：直接运行 `PS5Hub-1.0.21-win-x64-single.exe`（可重命名为 `PS5Hub.exe`）；
-   - 绿色版：解压 `PS5Hub-1.0.21-win-x64-green.zip`，运行文件夹里的 `PS5Hub.exe`。
+   - 单文件版：直接运行 `PS5Hub-1.0.22-win-x64-single.exe`（可重命名为 `PS5Hub.exe`）；
+   - 绿色版：解压 `PS5Hub-1.0.22-win-x64-green.zip`，运行文件夹里的 `PS5Hub.exe`。
 2. 首次打开会自动检测一次；也可以把 IP 框留空直接点「检测」，或填入 PS5 的 IP 后点「检测」。
 3. 在检测结果里勾选插件，点「添加所选」。
 4. 点击标签打开插件页面；标签栏右侧 `↻` 刷新当前页，`↗` 在默认浏览器打开当前地址。
@@ -52,7 +52,7 @@ Windows 版是精简的框架依赖程序，需要系统已安装：
 
 ### Android
 
-1. 安装 `PS5Hub-1.0.21.apk`（系统提示“未知来源应用”时允许安装）。
+1. 安装 `PS5Hub-1.0.22.apk`（系统提示“未知来源应用”时允许安装）。
 2. 手机和 PS5 连接同一个 WiFi。
 3. 打开 App，IP 框留空点「检测」扫描网段，或手填 PS5 的 IP 再点「检测」。
 4. 勾选结果添加为标签；点标签打开插件页面。设置界面打开时，按系统返回键会先回到主界面；主界面再按一次返回键按提示退出。
@@ -81,5 +81,5 @@ Windows 版是精简的框架依赖程序，需要系统已安装：
 
 ## 更新日志
 
-- 最新版本（v1.0.21）更新日志见 [GitHub Releases](../../releases)。
+- 最新版本（v1.0.22）更新日志见 [GitHub Releases](../../releases/latest)。
 - v1.0.20 及更早版本见 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。

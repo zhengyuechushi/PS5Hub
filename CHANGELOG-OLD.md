@@ -1,6 +1,17 @@
 # PS5Hub 历史版本更新日志
 
-> 本文档收录 v1.0.20 及更早版本的更新日志。v1.0.21 及之后的最新更新日志见 GitHub Releases。
+> 本文档收录 v1.0.21 及更早版本的更新日志。最新版本（v1.0.22 及之后）的更新日志见 GitHub Releases。
+
+### v1.0.21 改了什么
+
+**单文件版数据目录改回 `%LOCALAPPDATA%\PS5Hub`；Windows 端改为精简的框架依赖发布；缺少环境包时弹窗并提供官方下载入口。**
+
+- 单文件版：配置目录、存储文件、日志、窗口状态放回 `%LOCALAPPDATA%\PS5Hub`（`webview2\`、`panel.log`、`window.json`）；从 v1.0.20 单文件版升级会把 exe 同级的数据迁回本地配置目录。
+- 绿色版：仍在 exe 同级 `PS5Hub-data\` 下（`webview2\`、`panel.log`、`window.json`）；目录不可写时退回 `%LOCALAPPDATA%\PS5Hub`。
+- Windows 端改为框架依赖发布，不再自带 .NET 运行时：单文件版约 1.35 MB（原 66.7 MB），绿色版程序文件约 1.4 MB（原 146.8 MB）。
+- 缺少 .NET 8 Desktop Runtime (x64) 时由 .NET apphost 弹窗提示并提供官方下载入口；缺少 WebView2 运行时时由程序弹窗提示并可打开微软官方下载页。
+- 8520 端口内置名称改为 **Pan-DL**。
+- 三端版本号同步到 1.0.21（Android `versionCode 22`）。
 
 ### v1.0.20 改了什么
 

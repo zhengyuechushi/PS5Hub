@@ -4,7 +4,7 @@ namespace PS5Hub;
 
 static class AppInfo
 {
-    public const string Version = "1.0.21";
+    public const string Version = "1.0.22";
 }
 
 static class Log
