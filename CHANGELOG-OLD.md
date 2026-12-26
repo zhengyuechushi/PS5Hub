@@ -1,6 +1,16 @@
 # PS5Hub 历史版本更新日志
 
-> 本文档收录 v1.0.22 及更早版本的更新日志。最新版本（v1.0.23 及之后）的更新日志见 GitHub Releases。
+> 本文档收录 v1.0.23 及更早版本的更新日志。最新版本（v1.0.24 及之后）的更新日志见 GitHub Releases。
+
+### v1.0.23 改了什么
+
+**候选端口全部改为查实的网页端口（依据 farquer/ps5-payloads-mirror 两个源 + 各插件 README 逐个核对）。**
+
+- 新增 5 个网页插件端口：`4444` ZhiThemes、`6769` PS5 Account Tools、`7788` PlayTime、`8097` TITAN-CORE、`8833` Disk Space Analyzer。
+- 移除 2 个非网页端口：`13801`（PS5 Suite 的 PKG TCP 监听/payload 代理，网页端是 17382）、`9000`（v1.0.0 遗留兜底，无对应网页插件）。
+- 其余 16 个原有端口逐个复核为网页端口（含 8081 App Dumper、7777 SMPlus GUI、12800 DPI v2、8520 Pan-DL）。
+- 端口总数 18 → 21；实测扫描耗时无变化（18 端口 437ms vs 21 端口 425~430ms），最坏约 +0.3 秒。
+- 老配置自动迁移；内置端口名兜底表同步新增 5 个名称；三端版本号同步到 1.0.23（Android `versionCode 24`）。
 
 ### v1.0.22 改了什么
 

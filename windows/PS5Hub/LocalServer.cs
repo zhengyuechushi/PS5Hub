@@ -132,8 +132,8 @@ sealed class LocalServer : IDisposable
 
     void HandleScan(NetworkStream stream, string query)
     {
-            // 与 web/index.html 的 DEFAULT_PORTS 保持一致（v1.0.23：去掉非网页的 13801/9000，加 5 个已查实的网页端口）
-            var ports = new[] { 8084, 8888, 8080, 7070, 8081, 8082, 5905, 8844, 9999, 17382, 2878, 9091, 7777, 12800, 8585, 8520, 4444, 6769, 7788, 8097, 8833 };
+            // 与 web/index.html 的 DEFAULT_PORTS 保持一致（v1.0.24：加 ShadowMount+ Library 10101）
+            var ports = new[] { 8084, 8888, 8080, 7070, 8081, 8082, 5905, 8844, 9999, 17382, 2878, 9091, 7777, 12800, 8585, 8520, 4444, 6769, 7788, 8097, 8833, 10101 };
         var onlyIp = "";
         try
         {
