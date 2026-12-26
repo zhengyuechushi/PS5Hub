@@ -1,6 +1,15 @@
 # PS5Hub 历史版本更新日志
 
-> 本文档收录 v1.0.23 及更早版本的更新日志。最新版本（v1.0.24 及之后）的更新日志见 GitHub Releases。
+> 本文档收录 v1.0.24 及更早版本的更新日志。最新版本（v1.0.25 及之后）的更新日志见 GitHub Releases。
+
+### v1.0.24 改了什么
+
+**候选端口新增 `10101`（ShadowMount+ Library 游戏库管理网页）。**
+
+- 依据 drakmor/ShadowMountPlus README（"Web interface: http://<PS5_IP>:10101"，10101 为默认端口）新增候选端口 `10101`。
+- 内置端口名兜底表同步新增 `ShadowMount+ Library`。
+- 端口总数 21 → 22；老配置自动从 21 端口表迁移到 22 端口表，入口和排序不受影响。
+- 三端版本号同步到 1.0.24（Android `versionCode 25`）。
 
 ### v1.0.23 改了什么
 

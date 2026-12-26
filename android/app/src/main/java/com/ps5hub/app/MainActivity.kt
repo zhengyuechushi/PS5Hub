@@ -290,7 +290,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun version(): String = "1.0.24"
+        fun version(): String = "1.0.25"
 
         @JavascriptInterface
         fun configDir(): String = applicationInfo.dataDir

@@ -730,7 +730,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
   // 版本与运行环境：三个端各有一份版本号，必须手动对齐
   //   网页 APP_VER / android/app/build.gradle.kts versionName / windows/PS5Hub AppInfo.Version
-  var APP_VER = '1.0.24';
+  var APP_VER = '1.0.25';
   var PLAT = '浏览器直开';
   var SVC_VER = '';          // 本地服务自报版本（/api/ping）
   var lastScanMs = 0;        // 上次检测实际耗时，用来验证"到底快了多少"
@@ -1121,7 +1121,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
       if (e.up !== ok) { e.up = ok; e.upAt = Date.now(); save(); }
       // 之前不通的时候那张 iframe 装的是错误页，不能拿来复用
       if (ok && before !== 'ok') dropFrame(e.id);
-      if (!ok) flash(e.name + ' 没响应 :' + e.port + '，插件可能被关掉了');
+      if (!ok) flash(e.name + ' 没响应 :' + e.port + '，插件可能被关掉了', TOAST_FAIL_MS, { soft: true });
       renderTabs();
       renderPane();
       if (ok) syncName(e);            // 打开成功顺手对一下名字，插件改名能跟上
@@ -1142,7 +1142,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
       }
       probeMap[e.id] = 'bad';
       if (e.up !== false) { e.up = false; e.upAt = Date.now(); save(); }
-      flash(e.name + ' 没响应 :' + e.port + '，插件可能被关掉了');
+      flash(e.name + ' 没响应 :' + e.port + '，插件可能被关掉了', TOAST_FAIL_MS, { soft: true });
       renderTabs();
       // 手上没有可用的那张页面时才换成提示；已经开着的就留着，靠红点提示
       if (e.id === S.activeId && !paneCache[e.id]) renderPane();
@@ -1495,6 +1495,9 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
   /* ---------------- 检测 ---------------- */
 
   var toastTimer = null;
+  var toastHoldUntil = 0;      // 操作反馈（检测结果等）至少显示到这时，期间后台探测的「没响应」不顶掉它
+  var TOAST_MS = 1900;         // 普通轻提示：一闪而过就够
+  var TOAST_FAIL_MS = 6000;    // 没连上的提示：字多、还要给人时间看完，比普通提示多停 4 秒
 
   // 要探的端口 = 「扫描设置」里的候选 + 所有已有入口自己的端口。
   // 后半段是关键：用户手加的端口（比如 8998）不在默认候选表里，只扫候选表的话，
@@ -1511,19 +1514,26 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
     return out.slice(0, 40);
   }
 
-  function flash(msg) {
+  // opts.soft：后台探测顺手报的「没响应」—— 有操作反馈正在显示时让路，别把检测结果顶掉
+  function flash(msg, ms, opts) {
     var t = $('toast');
     if (!t) return;
+    var now = Date.now();
+    if (opts && opts.soft && now < toastHoldUntil) return;
+    var dur = ms > 0 ? ms : TOAST_MS;
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+    if (!(opts && opts.soft)) toastHoldUntil = now + dur;
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, dur);
   }
 
   async function doScan() {
     var typed = $('ipInput').value.trim();
     if (typed && !isIp(typed)) { flash('IP 格式不对'); return; }
-    if (typed) setIp(typed);
+    // IP 没变就别再 setIp：那会清空探测状态、重新探一遍所有入口，
+    // 探不通的「没响应」提示会在 1.5 秒后冒出来，把这次检测的结果顶掉。
+    if (typed && typed !== S.ip) setIp(typed);
     // 添加入口那边正在单独识别某个端口（安卓壳共用一个扫描回调），别在这时候插一脚
     if (adding) { flash('正在识别端口，等一秒再检测'); return; }
 
@@ -1542,7 +1552,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
       } else {
         // 纯浏览器（例如直接双击打开 html）：只探当前 IP 上的候选端口
         if (!isIp(S.ip)) {
-          flash('本机没启服务，请手动填 IP');
+          flash('本机没启服务，请手动填 IP', TOAST_FAIL_MS);
           $('ipInput').focus();
           return;
         }
@@ -1558,23 +1568,25 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
         // 不然界面上写着「检测成功」，用户却不知道现在打的是哪个 IP。
         if (widened && hosts[0].ip && hosts[0].ip !== typedIp) {
           setIp(hosts[0].ip);
-          flash('你填的 ' + typedIp + ' 上没有服务，网段里找到 ' + hosts[0].ip);
+          flash('你填的 ' + typedIp + ' 上没有服务，网段里找到 ' + hosts[0].ip, TOAST_FAIL_MS);
         }
         refreshIcons(hosts);
         // 上一次的「未检测到」别残留在这次成功的画面上
         var t = $('toast');
         if (t) t.classList.remove('show');
+        clearTimeout(toastTimer);
+        toastHoldUntil = 0;
         showScanResult(hosts);
       } else {
         // 点得动、跑完了、但一台都没有 —— 这才是"未检测到"，红点留在这儿直到下次检测成功
         scanState = 'fail'; scanNote = '未检测到';
         paintState();
-        flash('未检测到设备：确认手机和 PS5 同一个 WiFi、PS5 已开机、端口在「扫描设置」里');
+        flash('未检测到设备：确认手机和 PS5 同一个 WiFi、PS5 已开机、端口在「扫描设置」里', TOAST_FAIL_MS);
       }
     } catch (err) {
       scanState = 'fail'; scanNote = '检测失败';
       paintState();
-      flash('检测失败：' + (err && err.message ? err.message : '未知错误'));
+      flash('检测失败：' + (err && err.message ? err.message : '未知错误'), TOAST_FAIL_MS);
     } finally {
       setScanning(false);
     }

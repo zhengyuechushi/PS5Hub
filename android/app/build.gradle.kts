@@ -24,8 +24,8 @@ android {
         applicationId = "com.ps5hub.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.0.24"
+        versionCode = 26
+        versionName = "1.0.25"
         // 纯 Kotlin 无 native 库，64 位设备上自动以 64 位进程运行
     }
 
