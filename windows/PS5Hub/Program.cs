@@ -57,7 +57,7 @@ static class Program
         try
         {
             string ip = "";
-            int[] ports = { 8084, 8888, 8080, 7070, 8081, 8082, 5905, 8844, 9999, 17382, 2878, 9091, 7777, 12800, 13801, 8585, 8520, 9000 };
+            int[] ports = { 8084, 8888, 8080, 7070, 8081, 8082, 5905, 8844, 9999, 17382, 2878, 9091, 7777, 12800, 8585, 8520, 4444, 6769, 7788, 8097, 8833 };
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i].Equals("--ip", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) ip = args[++i];

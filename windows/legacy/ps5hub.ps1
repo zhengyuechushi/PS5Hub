@@ -18,7 +18,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$script:VER      = '1.0.21'
+$script:VER      = '1.0.23'
 $script:HiddenMode = [bool]$Hidden
 $script:PORT     = 8799
 $script:Timeout  = 280     # per TCP connect attempt (ms)

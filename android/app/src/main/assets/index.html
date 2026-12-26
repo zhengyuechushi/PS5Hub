@@ -442,16 +442,21 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
     9091,   // Transmission for PS5
     7777,   // SMPlus GUI
     12800,  // DPI v2 / singleDPI
-    13801,  // PS5 Suite（PKG 安装页）
     8585,   // PS5 Overlay (KUS)
     8520,   // Pan-DL
-    9000    // 兜底：老默认值里留着，成本只有一次探测
+    // 以下为 v1.0.23 按 farquer/ps5-payloads-mirror 两个源逐个查实的网页端口
+    4444,   // ZhiThemes（主题编辑器网页）
+    6769,   // ps5-account-tools（账号管理网页）
+    7788,   // PlayTime（游玩时长网页）
+    8097,   // TITAN-CORE（游戏工作区仪表盘）
+    8833    // Disk Space Analyzer（磁盘分析网页）
   ];
   // 历史默认值：旧配置里如果正好是某一版默认列表，说明用户从没改过，直接换成新的。
   // 用户自己加过的端口一定不会与这两张表逐项相等，所以不会被误删。
   var LEGACY_PORTS = [
     [8080, 8081, 8082, 8090, 9000, 5000, 3232],          // v1.0.0
-    [8084, 8888, 8520, 8080, 8081, 9000]                 // v1.0.1 - 1.0.4
+    [8084, 8888, 8520, 8080, 8081, 9000],                // v1.0.1 - 1.0.4
+    [8084, 8888, 8080, 7070, 8081, 8082, 5905, 8844, 9999, 17382, 2878, 9091, 7777, 12800, 13801, 8585, 8520, 9000]  // v1.0.5 - v1.0.22（含非网页的 13801/9000）
   ];
 
   // 内置端口名兜底表：只在「页面有应答但抓不到 <title>」时用，绝不覆盖真实标题。
@@ -472,9 +477,13 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
     9091: 'Transmission',
     7777: 'SMPlus GUI',
     12800: 'DPI v2',
-    13801: 'PS5 Suite',
     8585: 'PS5 Overlay',
-    8520: 'Pan-DL'
+    8520: 'Pan-DL',
+    4444: 'ZhiThemes',
+    6769: 'PS5 Account Tools',
+    7788: 'PlayTime',
+    8097: 'TITAN-CORE',
+    8833: 'Disk Space Analyzer'
   };
 
   // 插件页标题常常是 "Payload Manager v0.6.6 by PLK (f4f014e, built at 2026-12-05 ...)"，
@@ -718,7 +727,7 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
   // 版本与运行环境：三个端各有一份版本号，必须手动对齐
   //   网页 APP_VER / android/app/build.gradle.kts versionName / windows/PS5Hub AppInfo.Version
-  var APP_VER = '1.0.22';
+  var APP_VER = '1.0.23';
   var PLAT = '浏览器直开';
   var SVC_VER = '';          // 本地服务自报版本（/api/ping）
   var lastScanMs = 0;        // 上次检测实际耗时，用来验证"到底快了多少"
